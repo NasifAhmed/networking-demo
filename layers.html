@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Network Layer Visualizer — OSI &amp; TCP/IP</title>
+<meta name="description" content="Interactive visualization of OSI and TCP/IP network models showing data encapsulation and decapsulation through each layer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ RESET & BASE ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fa;--surface:#ffffff;--text:#1e293b;--text-muted:#64748b;
+  --border:#e2e8f0;--accent:#4f46e5;--accent-light:#e0e7ff;
+  --radius:14px;--shadow:0 2px 12px rgba(0,0,0,.06);
+  --layer1:#ef4444;--layer2:#f97316;--layer3:#eab308;--layer4:#22c55e;
+  --layer5:#06b6d4;--layer6:#3b82f6;--layer7:#8b5cf6;
+}
+html{font-size:18px}
+body{
+  font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;line-height:1.5;
+}
+/* ============ NAV ============ */
+.top-nav{display:flex;gap:.5rem;padding:.5rem 1rem;background:#fff;border-bottom:1px solid var(--border);font-size:.8rem}
+.top-nav a{padding:.35rem .8rem;border-radius:8px;text-decoration:none;color:var(--text-muted);font-weight:600;transition:.2s}
+.top-nav a:hover,.top-nav a.active{background:var(--accent);color:#fff}
+/* ============ HEADER ============ */
+.site-header{
+  text-align:center;padding:2.5rem 1rem 1.5rem;
+  background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);
+  color:#fff;
+}
+.site-header h1{font-size:2rem;font-weight:800;letter-spacing:-.02em}
+.site-header p{font-size:1rem;opacity:.85;margin-top:.35rem;max-width:42rem;margin-inline:auto}
+
+/* ============ CONTROLS ============ */
+.controls{
+  max-width:80rem;margin:-1.8rem auto 0;padding:1.4rem 1.6rem;
+  background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+  display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;
+  position:relative;z-index:2;
+}
+.control-group{display:flex;flex-direction:column;gap:.3rem;flex:1 1 180px}
+.control-group label{font-size:.75rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+.control-group input[type="text"]{
+  padding:.6rem .9rem;border:2px solid var(--border);border-radius:10px;
+  font-size:1rem;font-family:inherit;outline:none;transition:border .2s;
+  width:100%;
+}
+.control-group input[type="text"]:focus{border-color:var(--accent)}
+
+/* Toggle buttons */
+.toggle-group{display:flex;border-radius:10px;overflow:hidden;border:2px solid var(--border)}
+.toggle-btn{
+  padding:.55rem 1.1rem;font-size:.85rem;font-weight:600;cursor:pointer;
+  border:none;background:var(--surface);color:var(--text-muted);transition:.2s;
+  font-family:inherit;
+}
+.toggle-btn.active{background:var(--accent);color:#fff}
+.toggle-btn:not(.active):hover{background:var(--accent-light)}
+
+/* Action buttons */
+.btn{
+  padding:.6rem 1.5rem;border:none;border-radius:10px;font-size:.9rem;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:.2s;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#4338ca}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+
+/* ============ STEP NAV ============ */
+.step-nav{
+  max-width:80rem;margin:1.2rem auto 0;display:flex;justify-content:center;
+  gap:.8rem;align-items:center;padding:0 1rem;
+}
+.step-nav .btn{min-width:7rem}
+.step-label{
+  font-size:.9rem;font-weight:600;color:var(--text-muted);
+  min-width:8rem;text-align:center;
+}
+.btn-outline{background:transparent;border:2px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent-light)}
+.btn-outline:disabled{opacity:.35;cursor:not-allowed}
+
+/* ============ VISUALIZATION ============ */
+.viz{
+  max-width:80rem;margin:1.5rem auto 3rem;padding:0 1rem;
+}
+.layer-stack{display:flex;flex-direction:column;gap:0}
+
+/* single layer card */
+.layer-card{
+  background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:hidden;
+  animation:slideIn .45s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+.layer-card .card-top{
+  display:flex;align-items:center;gap:1rem;padding:1rem 1.4rem;
+}
+.layer-num{
+  width:2.8rem;height:2.8rem;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:1.1rem;color:#fff;flex-shrink:0;
+}
+.layer-meta{flex:1;min-width:0}
+.layer-name{font-size:1.15rem;font-weight:700}
+.layer-sub{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.15rem}
+.layer-sub span{font-size:.78rem;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:.3rem}
+.layer-sub .icon{font-size:.95rem}
+
+/* data strip */
+.data-strip{
+  margin:0 1.4rem 1rem;padding:.7rem 1rem;border-radius:10px;
+  background:#f8fafc;border:1.5px dashed var(--border);
+  font-family:'Fira Mono',monospace;font-size:.78rem;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:0;
+  overflow-x:auto;line-height:1.7;
+}
+.hdr-pill{
+  display:inline-flex;align-items:center;padding:.15rem .55rem;border-radius:6px;
+  font-weight:600;color:#fff;font-size:.72rem;margin:2px;white-space:nowrap;
+  position:relative;cursor:default;
+}
+.hdr-pill .tip{
+  display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:#1e293b;color:#fff;padding:.4rem .7rem;border-radius:8px;
+  font-size:.72rem;font-weight:400;white-space:nowrap;z-index:10;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);font-family:'Inter',sans-serif;
+}
+.hdr-pill:hover .tip{display:block}
+.ftr-pill{
+  display:inline-flex;align-items:center;padding:.15rem .55rem;border-radius:6px;
+  font-weight:600;color:#fff;font-size:.72rem;margin:2px;white-space:nowrap;
+  position:relative;cursor:default;
+}
+.ftr-pill .tip{
+  display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:#1e293b;color:#fff;padding:.4rem .7rem;border-radius:8px;
+  font-size:.72rem;font-weight:400;white-space:nowrap;z-index:10;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);font-family:'Inter',sans-serif;
+}
+.ftr-pill:hover .tip{display:block}
+.data-payload{
+  padding:.15rem .5rem;margin:2px;background:#e0e7ff;border-radius:6px;
+  color:var(--accent);font-weight:600;font-size:.75rem;
+}
+
+/* explanation */
+.layer-explain{
+  padding:.7rem 1.4rem 1rem;font-size:.82rem;color:var(--text-muted);line-height:1.6;
+  border-top:1px solid var(--border);
+}
+
+/* ============ DIRECTION ARROW ============ */
+.direction-indicator{
+  text-align:center;padding:.5rem;font-size:.8rem;font-weight:700;
+  color:var(--accent);letter-spacing:.04em;
+}
+.layer-arrow{
+  display:flex;flex-direction:column;align-items:center;padding:.3rem 0;
+  animation:slideIn .35s cubic-bezier(.22,1,.36,1) both;
+}
+.layer-arrow .arrow-line{
+  width:3px;height:22px;background:linear-gradient(to bottom,var(--accent),#7c3aed);border-radius:2px;
+}
+.layer-arrow .arrow-head{
+  font-size:1.1rem;color:var(--accent);line-height:1;margin:-2px 0;
+}
+.layer-arrow .arrow-label{
+  font-size:.65rem;font-weight:600;color:var(--text-muted);margin-top:1px;
+}
+
+/* ============ PDU DIAGRAM ============ */
+.pdu-diagram{
+  margin:0 auto;padding:.1rem 1rem .5rem;max-width:78rem;
+  animation:slideIn .4s cubic-bezier(.22,1,.36,1) both;
+}
+.pdu-diagram .pdu-title{
+  font-size:.68rem;font-weight:700;color:var(--text-muted);text-align:center;
+  margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em;
+}
+.pdu-fields{
+  display:flex;border:2px solid var(--border);border-radius:8px;overflow:hidden;
+  font-family:'Fira Mono',monospace;font-size:.65rem;
+}
+.pdu-field{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:.35rem .4rem;border-right:1.5px solid var(--border);text-align:center;
+  min-width:0;
+}
+.pdu-field:last-child{border-right:none}
+.pdu-field.pdu-hdr{background:#eef2ff}
+.pdu-field.pdu-data{background:#f0fdf4;flex:1}
+.pdu-field.pdu-ftr{background:#fef2f2}
+.pdu-field .field-name{
+  font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+}
+.pdu-field .field-size{
+  font-size:.55rem;color:var(--text-muted);white-space:nowrap;margin-top:1px;
+}
+
+/* empty state */
+.empty-state{
+  text-align:center;padding:4rem 1rem;color:var(--text-muted);
+}
+.empty-state .emoji{font-size:3rem;margin-bottom:.8rem}
+.empty-state p{font-size:1rem}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:640px){
+  html{font-size:15px}
+  .controls{flex-direction:column;margin-top:-1.2rem;padding:1rem}
+  .step-nav{flex-wrap:wrap}
+  .layer-card .card-top{flex-wrap:wrap}
+  .pdu-fields{flex-wrap:wrap}
+  .pdu-field{flex:1 1 auto;border-bottom:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="top-nav" id="top-nav">
+  <a href="index.html">🏠 Back to Dashboard</a>
+</nav>
+
+<!-- HEADER -->
+<header class="site-header" id="site-header">
+  <h1>🌐 Network Layer Visualizer</h1>
+  <p>See how your data gets encapsulated &amp; decapsulated as it travels through the network layers</p>
+</header>
+
+<!-- CONTROLS -->
+<section class="controls" id="controls">
+  <div class="control-group" style="flex:2 1 240px">
+    <label for="msg-input">Your Message</label>
+    <input type="text" id="msg-input" placeholder='Type something… e.g. "Hello World"' value="Hello World">
+  </div>
+  <div class="control-group">
+    <label>Model</label>
+    <div class="toggle-group" id="model-toggle">
+      <button class="toggle-btn active" data-val="osi">OSI</button>
+      <button class="toggle-btn" data-val="tcpip">TCP/IP</button>
+    </div>
+  </div>
+  <div class="control-group">
+    <label>Direction</label>
+    <div class="toggle-group" id="dir-toggle">
+      <button class="toggle-btn active" data-val="sender">Sender ↓</button>
+      <button class="toggle-btn" data-val="receiver">Receiver ↑</button>
+    </div>
+  </div>
+  <div class="control-group" style="flex:0 0 auto">
+    <label>&nbsp;</label>
+    <button class="btn btn-primary" id="start-btn">▶ Start</button>
+  </div>
+</section>
+
+<!-- STEP NAV -->
+<nav class="step-nav" id="step-nav" style="display:none">
+  <button class="btn btn-outline" id="prev-btn" disabled>← Previous</button>
+  <span class="step-label" id="step-label">Layer 1 / 7</span>
+  <button class="btn btn-outline" id="next-btn">Next →</button>
+</nav>
+
+<!-- DIRECTION INDICATOR -->
+<div class="direction-indicator" id="dir-label" style="display:none"></div>
+
+<!-- VISUALIZATION -->
+<main class="viz" id="viz">
+  <div class="empty-state" id="empty-state">
+    <div class="emoji">📡</div>
+    <p>Type a message, pick your model &amp; direction, then press <strong>Start</strong>.</p>
+  </div>
+  <div class="layer-stack" id="layer-stack"></div>
+</main>
+
+<script>
+/* ======================================================
+   DATA MODELS
+   ====================================================== */
+const COLORS = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#8b5cf6'];
+
+const OSI_LAYERS = [
+  {
+    num:7,name:'Application',pdu:'Data',device:'Browser / App',icon:'🖥️',
+    header:null,footer:null,
+    headerTip:'',footerTip:'',
+    explain:'The application layer is where the user interacts with the network. Your message originates here as raw data. Protocols at this layer include HTTP, FTP, SMTP, DNS, and SSH. The browser or application generates the request.',
+    pduFields:[
+      {name:'User Data',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:6,name:'Presentation',pdu:'Data',device:'Gateway / Encoder',icon:'🔐',
+    header:'SSL/TLS Record',footer:null,
+    headerTip:'Content Type (1B) • Protocol Version (2B) • Length (2B) — Handles encryption via TLS 1.3, compression (gzip/deflate), and format translation (ASCII↔EBCDIC, JPEG, MPEG)',
+    footerTip:'',
+    explain:'The presentation layer translates, encrypts, and compresses data. SSL/TLS wraps data with a record header specifying the content type (handshake, application data), protocol version, and encrypted payload length. It also handles format conversion (ASCII, UTF-8, JPEG).',
+    pduFields:[
+      {name:'Content Type',size:'1 byte',type:'hdr'},
+      {name:'Version',size:'2 bytes',type:'hdr'},
+      {name:'Length',size:'2 bytes',type:'hdr'},
+      {name:'Encrypted / Formatted Data',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:5,name:'Session',pdu:'Data',device:'OS / Firewall',icon:'🔗',
+    header:'Session Control',footer:null,
+    headerTip:'Session ID • Token Type (Sync/Auth) • Sequence # • Dialog Mode (Full-duplex / Half-duplex) — Manages session establishment, maintenance, and teardown with checkpoints for recovery',
+    footerTip:'',
+    explain:'The session layer manages dialogs between applications. It establishes, maintains, and terminates sessions using session IDs and synchronization tokens. If a connection drops, checkpoints let the session resume instead of restarting. Supports full-duplex and half-duplex communication modes.',
+    pduFields:[
+      {name:'Session ID',size:'Variable',type:'hdr'},
+      {name:'Sync Token',size:'Variable',type:'hdr'},
+      {name:'Dialog Mode',size:'1 byte',type:'hdr'},
+      {name:'Application Data',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:4,name:'Transport',pdu:'Segment',device:'OS / Firewall',icon:'🚦',
+    header:'TCP Header',footer:null,
+    headerTip:'Src Port (2B) • Dst Port (2B) • Sequence # (4B) • Ack # (4B) • Data Offset (4b) • Flags: SYN/ACK/FIN/RST/PSH/URG (6b) • Window Size (2B) • Checksum (2B) • Urgent Ptr (2B) — 20 bytes minimum',
+    footerTip:'',
+    explain:'Data is segmented and wrapped with a 20-byte TCP header. Source & destination port numbers (0–65535) identify applications. The 32-bit sequence number ensures correct ordering. Acknowledgment number confirms received data. Flags (SYN, ACK, FIN, RST, PSH, URG) control the connection lifecycle. Window size manages flow control.',
+    pduFields:[
+      {name:'Src Port',size:'16 bits',type:'hdr'},
+      {name:'Dst Port',size:'16 bits',type:'hdr'},
+      {name:'Sequence #',size:'32 bits',type:'hdr'},
+      {name:'Ack #',size:'32 bits',type:'hdr'},
+      {name:'Offset',size:'4 bits',type:'hdr'},
+      {name:'Flags',size:'6 bits',type:'hdr'},
+      {name:'Window',size:'16 bits',type:'hdr'},
+      {name:'Checksum',size:'16 bits',type:'hdr'},
+      {name:'Urgent Ptr',size:'16 bits',type:'hdr'},
+      {name:'Data',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:3,name:'Network',pdu:'Packet',device:'Router',icon:'🌍',
+    header:'IPv4 Header',footer:null,
+    headerTip:'Version (4b) • IHL (4b) • DSCP/ECN (1B) • Total Length (2B) • ID (2B) • Flags+Offset (2B) • TTL (1B) • Protocol: 6=TCP, 17=UDP (1B) • Header Checksum (2B) • Src IP (4B) • Dst IP (4B) — 20 bytes minimum',
+    footerTip:'',
+    explain:'Each segment is wrapped in a 20-byte IPv4 header. The source and destination IP addresses (e.g. 192.168.1.1) are the key fields routers use for forwarding. TTL (Time To Live) decrements at each router hop to prevent infinite loops. The Protocol field (6=TCP, 17=UDP) tells the receiving host which transport protocol to hand data to.',
+    pduFields:[
+      {name:'Ver',size:'4b',type:'hdr'},
+      {name:'IHL',size:'4b',type:'hdr'},
+      {name:'DSCP',size:'1B',type:'hdr'},
+      {name:'Total Len',size:'2B',type:'hdr'},
+      {name:'ID',size:'2B',type:'hdr'},
+      {name:'Flags+Frag',size:'2B',type:'hdr'},
+      {name:'TTL',size:'1B',type:'hdr'},
+      {name:'Protocol',size:'1B',type:'hdr'},
+      {name:'Checksum',size:'2B',type:'hdr'},
+      {name:'Src IP',size:'4B',type:'hdr'},
+      {name:'Dst IP',size:'4B',type:'hdr'},
+      {name:'Segment',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:2,name:'Data Link',pdu:'Frame',device:'Switch / Bridge',icon:'🔀',
+    header:'Ethernet Header',footer:'FCS Trailer',
+    headerTip:'Dst MAC (6B, e.g. AA:BB:CC:DD:EE:FF) • Src MAC (6B) • EtherType (2B, 0x0800=IPv4, 0x86DD=IPv6, 0x0806=ARP) — 14 bytes total',
+    footerTip:'FCS: Frame Check Sequence — 4 bytes, CRC-32 polynomial error detection. Receiver recalculates CRC and drops the frame if it doesn\'t match.',
+    explain:'The packet is encapsulated in an Ethernet II frame. The 14-byte header contains destination and source MAC addresses (48-bit hardware addresses burned into NICs) and EtherType to identify the payload protocol. The 4-byte FCS trailer uses CRC-32 for error detection — if the checksum fails, the frame is silently dropped.',
+    pduFields:[
+      {name:'Dst MAC',size:'6 bytes',type:'hdr'},
+      {name:'Src MAC',size:'6 bytes',type:'hdr'},
+      {name:'EtherType',size:'2 bytes',type:'hdr'},
+      {name:'Packet (Payload)',size:'46–1500 B',type:'data'},
+      {name:'FCS',size:'4 bytes',type:'ftr'}
+    ]
+  },
+  {
+    num:1,name:'Physical',pdu:'Bits',device:'NIC / Hub / Cable',icon:'⚡',
+    header:'Preamble + SFD',footer:null,
+    headerTip:'Preamble: 7 bytes of alternating 10101010 pattern for clock synchronization • SFD (Start Frame Delimiter): 1 byte (10101011) signals frame start — 8 bytes total',
+    footerTip:'',
+    explain:'The frame is prepended with an 8-byte preamble — 7 bytes of alternating 1s and 0s (10101010) allow the receiver\'s clock to synchronize. The final byte (SFD = 10101011) signals the start of the actual frame. Everything is then converted to electrical signals (copper), light pulses (fiber), or radio waves (wireless) for physical transmission.',
+    pduFields:[
+      {name:'Preamble',size:'7 bytes',type:'hdr'},
+      {name:'SFD',size:'1 byte',type:'hdr'},
+      {name:'Frame',size:'64–1518 B',type:'data'}
+    ]
+  }
+];
+
+const TCPIP_LAYERS = [
+  {
+    num:4,name:'Application',pdu:'Data',device:'Browser / App',icon:'🖥️',
+    header:null,footer:null,
+    headerTip:'',footerTip:'',
+    explain:'Combines OSI layers 5–7. Your message starts here as application data. Protocols include HTTP (web), SMTP (email), FTP (files), DNS (name resolution), SSH (secure shell), and DHCP (IP assignment). The application generates and formats the data.',
+    pduFields:[
+      {name:'Application Data (HTTP/DNS/SMTP…)',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:3,name:'Transport',pdu:'Segment',device:'OS / Firewall',icon:'🚦',
+    header:'TCP Header',footer:null,
+    headerTip:'Src Port (2B) • Dst Port (2B) • Seq # (4B) • Ack # (4B) • Flags: SYN/ACK/FIN/RST (6b) • Window (2B) • Checksum (2B) — 20 bytes min',
+    footerTip:'',
+    explain:'Data is segmented and a 20-byte TCP header is added. Port numbers (0–65535) identify source & destination applications (e.g. port 80=HTTP, 443=HTTPS). Sequence and acknowledgment numbers ensure reliable, ordered delivery. The 3-way handshake (SYN → SYN-ACK → ACK) establishes the connection.',
+    pduFields:[
+      {name:'Src Port',size:'16 bits',type:'hdr'},
+      {name:'Dst Port',size:'16 bits',type:'hdr'},
+      {name:'Seq #',size:'32 bits',type:'hdr'},
+      {name:'Ack #',size:'32 bits',type:'hdr'},
+      {name:'Flags',size:'6 bits',type:'hdr'},
+      {name:'Window',size:'16 bits',type:'hdr'},
+      {name:'Checksum',size:'16 bits',type:'hdr'},
+      {name:'Data',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:2,name:'Internet',pdu:'Packet',device:'Router',icon:'🌍',
+    header:'IPv4 Header',footer:null,
+    headerTip:'Version (4b) • IHL (4b) • Total Length (2B) • TTL (1B) • Protocol: 6=TCP (1B) • Src IP (4B) • Dst IP (4B) — 20 bytes min',
+    footerTip:'',
+    explain:'Each segment gets a 20-byte IPv4 header. Source and destination IP addresses (e.g. 10.0.0.1 → 172.16.0.5) are used by routers to forward packets hop-by-hop. TTL decrements at each router, preventing infinite loops. The Protocol field tells the receiver which transport protocol is inside.',
+    pduFields:[
+      {name:'Ver',size:'4b',type:'hdr'},
+      {name:'IHL',size:'4b',type:'hdr'},
+      {name:'Total Len',size:'2B',type:'hdr'},
+      {name:'TTL',size:'1B',type:'hdr'},
+      {name:'Protocol',size:'1B',type:'hdr'},
+      {name:'Checksum',size:'2B',type:'hdr'},
+      {name:'Src IP',size:'4B',type:'hdr'},
+      {name:'Dst IP',size:'4B',type:'hdr'},
+      {name:'Segment',size:'Variable',type:'data'}
+    ]
+  },
+  {
+    num:1,name:'Network Access',pdu:'Frame → Bits',device:'Switch / NIC',icon:'🔀',
+    header:'Ethernet + Preamble',footer:'FCS Trailer',
+    headerTip:'Preamble (7B) • SFD (1B) • Dst MAC (6B) • Src MAC (6B) • EtherType (2B) — 22 bytes total',
+    footerTip:'FCS: 4-byte CRC-32 error detection — frame is dropped if checksum fails',
+    explain:'Combines OSI layers 1–2. The Ethernet frame header adds MAC addresses for local delivery, preceded by a preamble for clock sync. A 4-byte FCS trailer provides error detection. Finally, the NIC converts everything to electrical/optical/radio signals for physical transmission over the medium.',
+    pduFields:[
+      {name:'Preamble',size:'7B',type:'hdr'},
+      {name:'SFD',size:'1B',type:'hdr'},
+      {name:'Dst MAC',size:'6B',type:'hdr'},
+      {name:'Src MAC',size:'6B',type:'hdr'},
+      {name:'EtherType',size:'2B',type:'hdr'},
+      {name:'Packet (Payload)',size:'46–1500 B',type:'data'},
+      {name:'FCS',size:'4B',type:'ftr'}
+    ]
+  }
+];
+
+/* ======================================================
+   STATE
+   ====================================================== */
+let state = {
+  model: 'osi',      // 'osi' | 'tcpip'
+  dir: 'sender',     // 'sender' | 'receiver'
+  msg: 'Hello World',
+  step: 0,           // current step index (0-based)
+  running: false,
+  layers: []         // active layer set (reference)
+};
+
+/* ======================================================
+   DOM REFS
+   ====================================================== */
+const $msgInput   = document.getElementById('msg-input');
+const $modelTgl   = document.getElementById('model-toggle');
+const $dirTgl     = document.getElementById('dir-toggle');
+const $startBtn   = document.getElementById('start-btn');
+const $stepNav    = document.getElementById('step-nav');
+const $prevBtn    = document.getElementById('prev-btn');
+const $nextBtn    = document.getElementById('next-btn');
+const $stepLabel  = document.getElementById('step-label');
+const $dirLabel   = document.getElementById('dir-label');
+const $stack      = document.getElementById('layer-stack');
+const $empty      = document.getElementById('empty-state');
+
+/* ======================================================
+   TOGGLE HELPER
+   ====================================================== */
+function initToggle(container, onChange) {
+  const btns = container.querySelectorAll('.toggle-btn');
+  btns.forEach(b => b.addEventListener('click', () => {
+    btns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    onChange(b.dataset.val);
+  }));
+}
+initToggle($modelTgl, v => { state.model = v; reset(); });
+initToggle($dirTgl,   v => { state.dir   = v; reset(); });
+
+/* ======================================================
+   START / RESET
+   ====================================================== */
+function reset() {
+  state.running = false;
+  state.step = 0;
+  $stepNav.style.display = 'none';
+  $dirLabel.style.display = 'none';
+  $stack.innerHTML = '';
+  $empty.style.display = '';
+  $startBtn.textContent = '▶ Start';
+}
+
+$startBtn.addEventListener('click', () => {
+  const msg = $msgInput.value.trim();
+  if (!msg) { $msgInput.focus(); return; }
+  state.msg = msg;
+
+  // pick layers
+  const baseLayers = state.model === 'osi' ? OSI_LAYERS : TCPIP_LAYERS;
+  // For sender: top→bottom (encapsulation). For receiver: bottom→top (decapsulation).
+  state.layers = state.dir === 'sender' ? [...baseLayers] : [...baseLayers].reverse();
+
+  state.step = 0;
+  state.running = true;
+  $empty.style.display = 'none';
+  $stepNav.style.display = 'flex';
+  $dirLabel.style.display = '';
+  $dirLabel.textContent = state.dir === 'sender'
+    ? '⬇ Encapsulation — Sender side (adding headers as data moves down)'
+    : '⬆ Decapsulation — Receiver side (removing headers as data moves up)';
+  render();
+});
+
+/* ======================================================
+   STEP NAV
+   ====================================================== */
+$prevBtn.addEventListener('click', () => { if (state.step > 0) { state.step--; render(); } });
+$nextBtn.addEventListener('click', () => { if (state.step < state.layers.length - 1) { state.step++; render(); } });
+
+/* ======================================================
+   RENDER
+   ====================================================== */
+function layerColor(layer) {
+  // map layer num to a colour – use index in the COLORS palette
+  const total = state.layers.length;
+  // for OSI 7→1 or TCP/IP 4→1 pick evenly
+  const idx = (layer.num - 1) % COLORS.length;
+  return COLORS[idx];
+}
+
+function buildDataStrip(upToIndex) {
+  /*  Build the visual data unit showing all accumulated headers + payload + footers.
+      upToIndex is how many layers have been processed (0 = first layer only).
+      For sender (encapsulation): each layer ADDS its header/footer around previous.
+      For receiver (decapsulation): we start fully wrapped and REMOVE from outside in.
+  */
+  const baseLayers = state.model === 'osi' ? OSI_LAYERS : TCPIP_LAYERS;
+  let parts = []; // ordered list of {type:'hdr'|'ftr'|'payload', text, tip, color}
+
+  if (state.dir === 'sender') {
+    // Layers processed so far (in top→bottom order = baseLayers order)
+    const processed = baseLayers.slice(0, upToIndex + 1);
+    // Build from outermost header → payload → outermost footer
+    // Headers go outside-in (latest first), payload in middle, footers inside-out (latest last)
+    let headers = [];
+    let footers = [];
+    for (const l of processed) {
+      const c = layerColor(l);
+      if (l.header) headers.push({ type:'hdr', text: l.header, tip: l.headerTip, color: c });
+      if (l.footer) footers.push({ type:'ftr', text: l.footer, tip: l.footerTip, color: c });
+    }
+    headers.reverse(); // outermost (latest added) first
+    parts = [
+      ...headers,
+      { type:'payload', text: state.msg },
+      ...footers
+    ];
+  } else {
+    // Receiver: start fully encapsulated, strip layer by layer from outside in
+    // "processed" count = upToIndex+1 layers have been stripped
+    const strippedCount = upToIndex + 1;
+    // The full encapsulation order is baseLayers (top→bottom) which means
+    // outermost header = last in baseLayers (Physical / Network Access)
+    // We reverse baseLayers to get outside→inside order for stripping
+    const outsideIn = [...baseLayers].reverse(); // Physical first
+    // Layers NOT yet stripped
+    const remaining = outsideIn.slice(strippedCount);
+    let headers = [];
+    let footers = [];
+    // remaining are still wrapped (outermost first)
+    for (const l of remaining) {
+      const c = layerColor(l);
+      if (l.header) headers.push({ type:'hdr', text: l.header, tip: l.headerTip, color: c });
+      if (l.footer) footers.push({ type:'ftr', text: l.footer, tip: l.footerTip, color: c });
+    }
+    // headers already outermost first; footers same order
+    parts = [
+      ...headers,
+      { type:'payload', text: state.msg },
+      ...footers.reverse()
+    ];
+  }
+  return parts;
+}
+
+function buildPduDiagram(layer) {
+  if (!layer.pduFields || !layer.pduFields.length) return '';
+  let fieldsHTML = '';
+  for (const f of layer.pduFields) {
+    const cls = f.type === 'hdr' ? 'pdu-hdr' : f.type === 'ftr' ? 'pdu-ftr' : 'pdu-data';
+    fieldsHTML += `<div class="pdu-field ${cls}"><span class="field-name">${f.name}</span><span class="field-size">${f.size}</span></div>`;
+  }
+  return `<div class="pdu-diagram"><div class="pdu-title">📐 ${layer.pdu} Structure at ${layer.name} Layer</div><div class="pdu-fields">${fieldsHTML}</div></div>`;
+}
+
+function render() {
+  const total = state.layers.length;
+  $stepLabel.textContent = `Step ${state.step + 1} / ${total}`;
+  $prevBtn.disabled = state.step === 0;
+  $nextBtn.disabled = state.step === total - 1;
+
+  const isSender = state.dir === 'sender';
+  const arrowChar = isSender ? '▼' : '▲';
+
+  // Build stack up to current step
+  $stack.innerHTML = '';
+  for (let i = 0; i <= state.step; i++) {
+    const layer = state.layers[i];
+    const color = layerColor(layer);
+    const isNew = i === state.step;
+
+    const card = document.createElement('div');
+    card.className = 'layer-card';
+    if (!isNew) card.style.animation = 'none';
+
+    // Data strip
+    const parts = buildDataStrip(i);
+    let stripHTML = '';
+    for (const p of parts) {
+      if (p.type === 'hdr') {
+        stripHTML += `<span class="hdr-pill" style="background:${p.color}">${p.text}<span class="tip">${p.tip}</span></span>`;
+      } else if (p.type === 'ftr') {
+        stripHTML += `<span class="ftr-pill" style="background:${p.color}">${p.text}<span class="tip">${p.tip}</span></span>`;
+      } else {
+        stripHTML += `<span class="data-payload">${p.text}</span>`;
+      }
+    }
+
+    const actionWord = isSender ? (layer.header || layer.footer ? 'Adding' : 'Creating') : (i === total - 1 ? 'Data extracted ✓' : 'Removing');
+    const actionDetail = isSender
+      ? (layer.header ? `header <b>${layer.header}</b>` : 'user data') + (layer.footer ? ` + trailer <b>${layer.footer}</b>` : '')
+      : (i === total - 1 ? '' : 'outer header/trailer');
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="layer-num" style="background:${color}">L${layer.num}</div>
+        <div class="layer-meta">
+          <div class="layer-name">${layer.name} Layer</div>
+          <div class="layer-sub">
+            <span><span class="icon">📦</span> PDU: <strong>${layer.pdu}</strong></span>
+            <span><span class="icon">${layer.icon}</span> ${layer.device}</span>
+            <span><span class="icon">${isSender ? '⬇' : '⬆'}</span> ${actionWord} ${actionDetail}</span>
+          </div>
+        </div>
+      </div>
+      <div class="data-strip">${stripHTML}</div>
+      <div class="layer-explain">${layer.explain}</div>
+    `;
+    $stack.appendChild(card);
+
+    // PDU structure diagram after the card
+    const pduHTML = buildPduDiagram(layer);
+    if (pduHTML) {
+      const pduEl = document.createElement('div');
+      pduEl.innerHTML = pduHTML;
+      const pduNode = pduEl.firstElementChild;
+      if (!isNew) pduNode.style.animation = 'none';
+      $stack.appendChild(pduNode);
+    }
+
+    // Direction arrow between layers (not after the last visible layer)
+    if (i < state.step) {
+      const arrow = document.createElement('div');
+      arrow.className = 'layer-arrow';
+      arrow.style.animation = 'none';
+      const nextLayer = state.layers[i + 1];
+      const label = isSender ? 'Encapsulating' : 'Decapsulating';
+      arrow.innerHTML = `<div class="arrow-line"></div><div class="arrow-head">${arrowChar}</div><div class="arrow-label">${label} → ${nextLayer.pdu}</div>`;
+      $stack.appendChild(arrow);
+    }
+  }
+
+  // Scroll new card into view
+  const lastCard = $stack.lastElementChild;
+  if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ======================================================
+   KEYBOARD SHORTCUTS
+   ====================================================== */
+document.addEventListener('keydown', e => {
+  if (!state.running) return;
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { $nextBtn.click(); e.preventDefault(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { $prevBtn.click(); e.preventDefault(); }
+});
+</script>
+</body>
+</html>

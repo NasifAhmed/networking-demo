@@ -1,0 +1,11 @@
+I want a simple website that will give a very intuitive visualization of OSI layer and TCP/IP model by showing how data is encapsulated and decapsulated as it moves through the layers. 
+I will write something in a input and the website will show the encapsulated data in the OSI layers and then decapsulated data in the TCP/IP layers.
+It will show each layer with cool visual and explanation. It will let me step through the layers in both directions to see how the data is encapsulated and decapsulated.
+It will add headers footers where necessary and show in short what those headers of footers hold. It will show correct related device or app for each layers. Also name the Data Unit its correct name for each layer.
+My idea is to start from top and go down for each layers
+I can select which layer model to simulate and it would switch accordingly. ( OSI or TCP/IP)
+I can also select if to start from sender or reciver. 
+
+Make the website very indtuitive to understand and fun. I will use it to teach networking concepts to my students. 
+Use latest web technologies and make it responsive on mobile devices too.
+Make it very interactive. 

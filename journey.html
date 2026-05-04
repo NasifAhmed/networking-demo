@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packet Journey — How Data Travels Through the Internet</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f7fa;--surface:#fff;--text:#1e293b;--text-muted:#64748b;--border:#e2e8f0;--accent:#4f46e5;--accent-light:#e0e7ff;--radius:14px;--shadow:0 2px 12px rgba(0,0,0,.06)}
+html{font-size:16px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.top-nav{display:flex;gap:.5rem;padding:.5rem 1rem;background:#fff;border-bottom:1px solid var(--border);font-size:.8rem;flex-wrap:wrap}
+.top-nav a{padding:.35rem .8rem;border-radius:8px;text-decoration:none;color:var(--text-muted);font-weight:600;transition:.2s}
+.top-nav a:hover,.top-nav a.active{background:var(--accent);color:#fff}
+.site-header{text-align:center;padding:1.5rem 1rem 1rem;background:linear-gradient(135deg,#0f766e 0%,#14b8a6 100%);color:#fff}
+.site-header h1{font-size:1.7rem;font-weight:800}
+.site-header p{font-size:.85rem;opacity:.85;margin-top:.25rem}
+.main{max-width:90rem;margin:1rem auto 2rem;padding:0 .8rem;display:flex;flex-direction:column;gap:1rem}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.2rem 1.4rem}
+.card-title{font-size:.95rem;font-weight:700;margin-bottom:.6rem;display:flex;align-items:center;gap:.4rem}
+.controls-row{display:flex;gap:.8rem;align-items:flex-end;flex-wrap:wrap}
+.ctrl-group{display:flex;flex-direction:column;gap:.2rem}
+.ctrl-group label{font-size:.68rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.ctrl-input{padding:.45rem .7rem;border:2px solid var(--border);border-radius:8px;font-size:.9rem;font-family:inherit;outline:none;width:14rem}
+.ctrl-input:focus{border-color:var(--accent)}
+.btn{padding:.5rem 1.2rem;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:#4338ca}
+.btn-o{background:transparent;border:2px solid var(--accent);color:var(--accent)}.btn-o:hover{background:var(--accent-light)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+/* TOPOLOGY */
+.topo-wrap{overflow-x:auto;padding:1rem 0}
+.topo{display:flex;align-items:center;justify-content:center;min-width:900px;position:relative;padding:1rem 0}
+.device{display:flex;flex-direction:column;align-items:center;gap:.3rem;position:relative;z-index:2;min-width:90px;transition:transform .3s}
+.device.active{transform:scale(1.12)}
+.device.active .dev-icon{box-shadow:0 0 0 4px var(--accent),0 0 20px rgba(79,70,229,.3)}
+.dev-icon{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:2rem;background:var(--surface);border:2px solid var(--border);transition:.3s;position:relative}
+.dev-label{font-size:.68rem;font-weight:700;text-align:center;color:var(--text);max-width:80px}
+.dev-sub{font-size:.55rem;color:var(--text-muted);text-align:center}
+.wire{flex:1;height:4px;background:var(--border);min-width:30px;position:relative;border-radius:2px;z-index:1}
+.wire.lit{background:linear-gradient(90deg,var(--accent),#7c3aed);box-shadow:0 0 8px rgba(79,70,229,.3)}
+/* PACKET DOT */
+.packet-dot{position:absolute;width:14px;height:14px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e;z-index:10;display:none;top:50%;margin-top:-7px;transition:left .6s ease-in-out}
+/* DETAIL PANEL */
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:800px){.detail{grid-template-columns:1fr}}
+.detail-left{display:flex;flex-direction:column;gap:.5rem}
+.detail-right{display:flex;flex-direction:column;gap:.5rem}
+.step-badge{display:inline-block;padding:.15rem .6rem;border-radius:6px;font-size:.7rem;font-weight:700;color:#fff;background:var(--accent)}
+.detail-title{font-size:1.1rem;font-weight:800}
+.detail-desc{font-size:.82rem;color:var(--text-muted);line-height:1.6}
+.detail-table{width:100%;border-collapse:collapse;font-size:.75rem}
+.detail-table th{text-align:left;padding:.35rem .5rem;font-size:.65rem;text-transform:uppercase;color:var(--text-muted);border-bottom:2px solid var(--border);letter-spacing:.03em}
+.detail-table td{padding:.35rem .5rem;border-bottom:1px solid var(--border)}
+.detail-table .changed{background:#fef3c7;font-weight:700}
+.hdr-tag{display:inline-block;padding:.1rem .4rem;border-radius:4px;font-size:.65rem;font-weight:700;color:#fff;margin:1px}
+.h-add{background:#22c55e}.h-keep{background:#3b82f6}.h-remove{background:#ef4444}.h-change{background:#f59e0b}
+.frame-viz{display:flex;align-items:center;gap:0;font-family:'Fira Mono',monospace;font-size:.65rem;flex-wrap:nowrap;overflow-x:auto;padding:.5rem 0}
+.fv-seg{padding:.25rem .4rem;border-radius:4px;margin:1px;white-space:nowrap;font-weight:600}
+.fv-hdr{background:#e0e7ff;color:var(--accent)}.fv-data{background:#dcfce7;color:#166534}.fv-ftr{background:#fee2e2;color:#991b1b}
+.fv-new{animation:pulse .6s ease-in-out 2}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.nav-row{display:flex;gap:.6rem;justify-content:center;align-items:center;margin-top:.5rem}
+.step-count{font-size:.85rem;font-weight:600;color:var(--text-muted);min-width:7rem;text-align:center}
+</style>
+</head>
+<body>
+<nav class="top-nav">
+  <a href="index.html">🏠 Back to Dashboard</a>
+</nav>
+<header class="site-header"><h1>🚀 Packet Journey — Life of a Packet</h1><p>Follow a single packet as it travels from your computer across the Internet to a web server and back</p></header>
+<main class="main">
+  <div class="card">
+    <div class="card-title">✉️ Your Message</div>
+    <div class="controls-row">
+      <div class="ctrl-group"><label>Message</label><input class="ctrl-input" id="msg" value="Hello Server!"></div>
+      <div class="ctrl-group"><label>Destination</label><input class="ctrl-input" id="dest" value="www.example.com" style="width:11rem"></div>
+      <button class="btn btn-p" id="start-btn" onclick="startJourney()">▶ Start Journey</button>
+    </div>
+  </div>
+  <!-- TOPOLOGY DIAGRAM -->
+  <div class="card">
+    <div class="card-title">🗺️ Network Topology</div>
+    <div class="topo-wrap"><div class="topo" id="topo"></div></div>
+    <div class="nav-row">
+      <button class="btn btn-o" id="prev-btn" onclick="goStep(-1)" disabled>← Prev</button>
+      <span class="step-count" id="step-count">—</span>
+      <button class="btn btn-o" id="next-btn" onclick="goStep(1)" disabled>Next →</button>
+    </div>
+  </div>
+  <!-- DETAIL PANEL -->
+  <div class="card" id="detail-card" style="display:none">
+    <div class="detail" id="detail"></div>
+  </div>
+</main>
+<script>
+const DEVICES=[
+  {id:'pc',icon:'💻',label:'Your PC',sub:'192.168.1.100',type:'host'},
+  {id:'sw1',icon:'🔀',label:'Switch',sub:'LAN / VLAN 1',type:'switch'},
+  {id:'gw',icon:'🌐',label:'Home Router',sub:'192.168.1.1',type:'router'},
+  {id:'isp',icon:'🏢',label:'ISP Router',sub:'203.0.113.1',type:'router'},
+  {id:'core',icon:'☁️',label:'Internet Core',sub:'BGP / Multiple hops',type:'cloud'},
+  {id:'dstr',icon:'🏢',label:'Dest. Router',sub:'93.184.216.1',type:'router'},
+  {id:'sw2',icon:'🔀',label:'Dest. Switch',sub:'Server LAN',type:'switch'},
+  {id:'srv',icon:'🖥️',label:'Web Server',sub:'93.184.216.34',type:'host'}
+];
+
+const STEPS=[
+  {dev:0,title:'Application Layer — Creating the HTTP Request',
+   desc:'Your browser creates an HTTP GET request for www.example.com. DNS has already resolved the domain to IP 93.184.216.34. The application hands the data to the transport layer.',
+   action:'Data created',
+   headers:[{t:'HTTP GET',c:'h-add',new:true}],
+   frame:[{t:'HTTP: GET / HTTP/1.1\\nHost: www.example.com',c:'fv-data',new:true}],
+   table:[['Source App','Chrome Browser (PID 1234)'],['Dest App','Web Server (HTTP)'],['Data','HTTP GET request'],['DNS Result','www.example.com → 93.184.216.34']]},
+
+  {dev:0,title:'Transport Layer — TCP Segment Created',
+   desc:'TCP wraps the data in a segment. A connection was already established via the 3-way handshake (SYN → SYN-ACK → ACK). Source port is randomly chosen (ephemeral); destination port 80 for HTTP.',
+   action:'TCP header added',
+   headers:[{t:'TCP Hdr',c:'h-add',new:true},{t:'HTTP',c:'h-keep'}],
+   frame:[{t:'Src:49152',c:'fv-hdr',new:true},{t:'Dst:80',c:'fv-hdr',new:true},{t:'Seq:1001',c:'fv-hdr',new:true},{t:'ACK:5001',c:'fv-hdr',new:true},{t:'Flags:PSH,ACK',c:'fv-hdr',new:true},{t:'HTTP Data',c:'fv-data'}],
+   table:[['Src Port','49152 (ephemeral)'],['Dst Port','80 (HTTP)'],['Seq #','1001'],['Ack #','5001'],['Flags','PSH, ACK'],['Window','65535 bytes']]},
+
+  {dev:0,title:'Network Layer — IP Packet Created',
+   desc:'The IP layer adds source and destination IP addresses. TTL is set to 64 — the packet can traverse up to 64 routers. Protocol field = 6 (TCP).',
+   action:'IP header added',
+   headers:[{t:'IP Hdr',c:'h-add',new:true},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'}],
+   frame:[{t:'Src:192.168.1.100',c:'fv-hdr',new:true},{t:'Dst:93.184.216.34',c:'fv-hdr',new:true},{t:'TTL:64',c:'fv-hdr',new:true},{t:'Proto:TCP(6)',c:'fv-hdr',new:true},{t:'TCP+Data',c:'fv-data'}],
+   table:[['Src IP','192.168.1.100 (Your PC)'],['Dst IP','93.184.216.34 (Server)'],['TTL','64'],['Protocol','6 (TCP)'],['Total Length','574 bytes']]},
+
+  {dev:0,title:'Data Link Layer — Ethernet Frame Created',
+   desc:'ARP was used to find the MAC address of the default gateway (router). The Ethernet frame wraps the packet with source MAC (your NIC) and destination MAC (router). FCS trailer added for error checking.',
+   action:'Ethernet frame created',
+   headers:[{t:'Eth Hdr',c:'h-add',new:true},{t:'IP',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'},{t:'FCS',c:'h-add',new:true}],
+   frame:[{t:'Dst:AA:BB:CC:11:22:33',c:'fv-hdr',new:true},{t:'Src:DD:EE:FF:44:55:66',c:'fv-hdr',new:true},{t:'Type:0x0800',c:'fv-hdr',new:true},{t:'IP+TCP+Data',c:'fv-data'},{t:'FCS',c:'fv-ftr',new:true}],
+   table:[['Dst MAC','AA:BB:CC:11:22:33 (Router)'],['Src MAC','DD:EE:FF:44:55:66 (Your NIC)'],['EtherType','0x0800 (IPv4)'],['FCS','CRC-32 checksum']]},
+
+  {dev:1,title:'Switch — Forwarding the Frame',
+   desc:'The switch receives the frame on port 1, checks its MAC address table, finds the router\'s MAC on port 24, and forwards the frame out that port. The switch only reads L2 — it does NOT look at IP addresses.',
+   action:'Frame forwarded by MAC lookup',
+   headers:[{t:'Eth',c:'h-keep'},{t:'IP',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'},{t:'FCS',c:'h-keep'}],
+   frame:[{t:'Dst:AA:BB:CC:11:22:33',c:'fv-hdr'},{t:'Src:DD:EE:FF:44:55:66',c:'fv-hdr'},{t:'Type:0x0800',c:'fv-hdr'},{t:'IP+TCP+Data',c:'fv-data'},{t:'FCS',c:'fv-ftr'}],
+   table:[['Input Port','Port 1 (Your PC)'],['MAC Lookup','AA:BB:CC:11:22:33 → Port 24'],['Output Port','Port 24 (Router)'],['Changed','Nothing — switches don\'t modify frames']]},
+
+  {dev:2,title:'Home Router — Routing & Re-framing',
+   desc:'Router strips the Ethernet header (L2), reads the destination IP, checks its routing table, and creates a NEW Ethernet frame with the ISP router\'s MAC. TTL decremented from 64 → 63. Source/Dest IP unchanged!',
+   action:'L2 stripped & rebuilt, TTL decremented',
+   headers:[{t:'New Eth',c:'h-change',new:true},{t:'IP',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'},{t:'FCS',c:'h-change',new:true}],
+   frame:[{t:'Dst:11:22:33:AA:BB:CC',c:'fv-hdr',new:true},{t:'Src:AA:BB:CC:11:22:33',c:'fv-hdr',new:true},{t:'Type:0x0800',c:'fv-hdr'},{t:'Dst IP:93.184.216.34',c:'fv-data'},{t:'TTL:63 ↓',c:'fv-hdr',new:true},{t:'TCP+Data',c:'fv-data'},{t:'FCS✓',c:'fv-ftr',new:true}],
+   table:[['Old Dst MAC','AA:BB:CC:11:22:33 (was: me)'],['New Dst MAC','11:22:33:AA:BB:CC (ISP router)'],['New Src MAC','AA:BB:CC:11:22:33 (my other port)'],['TTL','64 → 63 (decremented)'],['NAT','192.168.1.100:49152 → 203.0.113.5:49152'],['Routing','Dst 93.184.x.x → next hop: ISP']]},
+
+  {dev:3,title:'ISP Router — WAN Routing',
+   desc:'The ISP router receives the frame, strips L2 headers, examines the IP destination, consults its routing table (potentially BGP routes), and forwards to the next-hop core router with new L2 headers. TTL decremented again.',
+   action:'Routed toward Internet core',
+   headers:[{t:'New L2',c:'h-change',new:true},{t:'IP',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'},{t:'FCS',c:'h-change',new:true}],
+   frame:[{t:'Next-hop L2 Hdr',c:'fv-hdr',new:true},{t:'Dst IP:93.184.216.34',c:'fv-data'},{t:'TTL:62 ↓',c:'fv-hdr',new:true},{t:'TCP+Data',c:'fv-data'},{t:'FCS✓',c:'fv-ftr',new:true}],
+   table:[['Routing Protocol','BGP / OSPF'],['Next Hop','Core Router (10.0.0.1)'],['TTL','63 → 62'],['Interface','GigabitEthernet 0/1'],['Note','IP addresses NEVER change during routing']]},
+
+  {dev:4,title:'Internet Core — Multiple Hops',
+   desc:'The packet traverses multiple core routers across the Internet backbone. Each hop: strip L2 → read IP → routing lookup → new L2 → decrement TTL → forward. Technologies: MPLS, submarine cables, IXPs. Typically 10–20 hops.',
+   action:'Multiple router hops via BGP',
+   headers:[{t:'L2 (changes each hop)',c:'h-change'},{t:'IP (unchanged)',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'Data',c:'h-keep'}],
+   frame:[{t:'L2 Hdr (varies)',c:'fv-hdr',new:true},{t:'Src IP:203.0.113.5',c:'fv-data'},{t:'Dst IP:93.184.216.34',c:'fv-data'},{t:'TTL:52 ↓',c:'fv-hdr',new:true},{t:'TCP+Data',c:'fv-data'},{t:'FCS',c:'fv-ftr'}],
+   table:[['Hops','~12 routers traversed'],['Technologies','MPLS, Fiber optic, Submarine cables'],['Routing','BGP between Autonomous Systems'],['TTL','62 → ~52 (decremented each hop)'],['Key Insight','L2 header rebuilt at EVERY hop; L3/L4 stay the same']]},
+
+  {dev:5,title:'Destination Router — Arrived at Target Network',
+   desc:'The packet reaches the router of the destination network. It strips the incoming L2 header, reads the destination IP (93.184.216.34), finds it belongs to a directly-connected subnet, uses ARP to find the server\'s MAC, and creates a final Ethernet frame.',
+   action:'Routed to destination LAN',
+   headers:[{t:'New Eth',c:'h-change',new:true},{t:'IP',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'},{t:'FCS',c:'h-change',new:true}],
+   frame:[{t:'Dst:77:88:99:AA:BB:CC',c:'fv-hdr',new:true},{t:'Src:AA:11:22:33:44:55',c:'fv-hdr',new:true},{t:'Type:0x0800',c:'fv-hdr'},{t:'IP+TCP+Data',c:'fv-data'},{t:'FCS✓',c:'fv-ftr',new:true}],
+   table:[['ARP','Who has 93.184.216.34? → 77:88:99:AA:BB:CC'],['Dst MAC','77:88:99:AA:BB:CC (Server NIC)'],['TTL','52 → 51'],['Routing','Direct delivery — same subnet']]},
+
+  {dev:6,title:'Destination Switch — Final L2 Forward',
+   desc:'The destination network switch reads the frame\'s destination MAC, looks up its MAC table, and forwards the frame to the port where the server is connected. Again, the switch doesn\'t examine IP headers.',
+   action:'Frame forwarded to server port',
+   headers:[{t:'Eth',c:'h-keep'},{t:'IP',c:'h-keep'},{t:'TCP',c:'h-keep'},{t:'HTTP',c:'h-keep'},{t:'FCS',c:'h-keep'}],
+   frame:[{t:'Dst:77:88:99:AA:BB:CC',c:'fv-hdr'},{t:'Src:AA:11:22:33:44:55',c:'fv-hdr'},{t:'IP+TCP+Data',c:'fv-data'},{t:'FCS✓',c:'fv-ftr'}],
+   table:[['MAC Lookup','77:88:99:AA:BB:CC → Port 8'],['Output Port','Port 8 (Server)'],['Changed','Nothing — L2 forwarding only']]},
+
+  {dev:7,title:'Web Server — Decapsulation & Processing',
+   desc:'The server\'s NIC receives the frame, verifies FCS checksum, strips Ethernet header. IP layer verifies destination IP matches. TCP layer checks sequence numbers, sends ACK. Finally, the HTTP request reaches the web server application — your message has arrived!',
+   action:'Full decapsulation → Application receives data',
+   headers:[{t:'Eth',c:'h-remove'},{t:'IP',c:'h-remove'},{t:'TCP',c:'h-remove'},{t:'HTTP Data ✓',c:'h-keep'}],
+   frame:[{t:'✅ "Hello Server!" received by application',c:'fv-data',new:true}],
+   table:[['FCS Check','✓ CRC valid — frame intact'],['IP Check','✓ Dst IP matches (93.184.216.34)'],['TCP','✓ Seq valid, ACK sent back'],['Application','HTTP GET processed, response generated'],['Next','Server sends HTTP 200 OK response back — same journey in reverse!']]},
+];
+
+/* BUILD TOPOLOGY */
+const $topo=document.getElementById('topo');
+DEVICES.forEach((d,i)=>{
+  if(i>0){const w=document.createElement('div');w.className='wire';w.id='wire-'+i;$topo.appendChild(w)}
+  const el=document.createElement('div');
+  el.className='device';el.id='dev-'+i;
+  el.innerHTML=`<div class="dev-icon" id="icon-${i}">${d.icon}</div><div class="dev-label">${d.label}</div><div class="dev-sub">${d.sub}</div>`;
+  $topo.appendChild(el);
+});
+
+let step=-1,running=false;
+function startJourney(){step=-1;running=true;document.getElementById('detail-card').style.display='';goStep(1)}
+function goStep(dir){
+  step+=dir;
+  if(step<0)step=0;if(step>=STEPS.length)step=STEPS.length-1;
+  document.getElementById('prev-btn').disabled=step===0;
+  document.getElementById('next-btn').disabled=step===STEPS.length-1;
+  document.getElementById('step-count').textContent=`Step ${step+1} / ${STEPS.length}`;
+  // highlight device
+  DEVICES.forEach((_,i)=>{
+    document.getElementById('dev-'+i).classList.remove('active');
+    if(i>0)document.getElementById('wire-'+i).classList.remove('lit');
+  });
+  const s=STEPS[step];
+  document.getElementById('dev-'+s.dev).classList.add('active');
+  // light wires up to current device
+  for(let w=1;w<=s.dev;w++)document.getElementById('wire-'+w).classList.add('lit');
+  renderDetail(s);
+}
+function renderDetail(s){
+  let hdrHTML=s.headers.map(h=>`<span class="hdr-tag ${h.c}">${h.t}</span>`).join(' ');
+  let frameHTML=s.frame.map(f=>`<span class="fv-seg ${f.c}${f.new?' fv-new':''}">${f.t}</span>`).join('');
+  let tableHTML=s.table.map(r=>`<tr><td style="font-weight:600;width:8rem">${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  document.getElementById('detail').innerHTML=`
+    <div class="detail-left">
+      <div><span class="step-badge">Step ${step+1}</span></div>
+      <div class="detail-title">${s.title}</div>
+      <div class="detail-desc">${s.desc}</div>
+      <div style="margin-top:.4rem"><strong style="font-size:.72rem;color:var(--text-muted)">HEADERS:</strong><br>${hdrHTML}</div>
+      <div style="margin-top:.4rem"><strong style="font-size:.72rem;color:var(--text-muted)">LEGEND:</strong> <span class="hdr-tag h-add">Added</span> <span class="hdr-tag h-keep">Kept</span> <span class="hdr-tag h-change">Changed</span> <span class="hdr-tag h-remove">Removed</span></div>
+    </div>
+    <div class="detail-right">
+      <div><strong style="font-size:.75rem;color:var(--text-muted)">FRAME / PDU CONTENTS:</strong></div>
+      <div class="frame-viz">${frameHTML}</div>
+      <table class="detail-table"><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>${tableHTML}</tbody></table>
+    </div>`;
+}
+document.addEventListener('keydown',e=>{
+  if(!running)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){goStep(1);e.preventDefault()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp'){goStep(-1);e.preventDefault()}
+});
+</script>
+</body>
+</html>

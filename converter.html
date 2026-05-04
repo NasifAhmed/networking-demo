@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary / Decimal / Hex Converter — Networking Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f7fa;--surface:#fff;--text:#1e293b;--text-muted:#64748b;--border:#e2e8f0;--accent:#4f46e5;--accent-light:#e0e7ff;--radius:14px;--shadow:0 2px 12px rgba(0,0,0,.06)}
+html{font-size:17px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+.top-nav{display:flex;gap:.5rem;padding:.5rem 1rem;background:#fff;border-bottom:1px solid var(--border);font-size:.8rem;flex-wrap:wrap}
+.top-nav a{padding:.35rem .8rem;border-radius:8px;text-decoration:none;color:var(--text-muted);font-weight:600;transition:.2s}
+.top-nav a:hover,.top-nav a.active{background:var(--accent);color:#fff}
+.site-header{text-align:center;padding:2rem 1rem 1.2rem;background:linear-gradient(135deg,#7c3aed 0%,#a855f7 100%);color:#fff}
+.site-header h1{font-size:1.8rem;font-weight:800}
+.site-header p{font-size:.9rem;opacity:.85;margin-top:.3rem}
+.main{max-width:80rem;margin:1.5rem auto 3rem;padding:0 1rem;display:flex;flex-direction:column;gap:1.2rem}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.4rem 1.6rem}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+@media(max-width:700px){.grid-2{grid-template-columns:1fr}}
+
+/* CONVERTER */
+.conv-row{display:flex;align-items:center;gap:.8rem;margin-bottom:.7rem;flex-wrap:wrap}
+.conv-label{font-weight:700;font-size:.78rem;color:var(--text-muted);min-width:5rem;text-transform:uppercase;letter-spacing:.04em}
+.conv-input{flex:1;min-width:200px;padding:.55rem .8rem;border:2px solid var(--border);border-radius:10px;font-family:'Fira Mono',monospace;font-size:1rem;outline:none;transition:.2s}
+.conv-input:focus{border-color:var(--accent)}
+.conv-input.error{border-color:#ef4444;background:#fef2f2}
+
+/* BIT GRID */
+.bit-grid{display:flex;flex-wrap:wrap;gap:2px;margin-top:.4rem}
+.bit-box{
+  width:2.4rem;height:2.4rem;border-radius:6px;display:grid;place-items:center;
+  font-family:'Fira Mono',monospace;font-weight:700;font-size:.85rem;cursor:pointer;
+  transition:all .15s;user-select:none;
+}
+.bit-box.on{background:var(--accent);color:#fff}
+.bit-box.off{background:#f1f5f9;color:#94a3b8}
+.bit-box:hover{transform:scale(1.1)}
+.bit-pos{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:2px}
+.bit-pos span{width:2.4rem;text-align:center;font-size:.55rem;color:var(--text-muted);font-weight:600}
+.bit-weight{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.bit-weight span{width:2.4rem;text-align:center;font-size:.5rem;color:var(--text-muted);font-family:'Fira Mono',monospace}
+.octet-gap{width:10px}
+
+/* PRESETS */
+.presets{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+.preset-btn{padding:.3rem .7rem;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s;color:var(--text-muted)}
+.preset-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+
+/* ASCII TABLE */
+.ascii-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:4px;font-family:'Fira Mono',monospace;font-size:.7rem;max-height:20rem;overflow-y:auto}
+.ascii-cell{padding:.3rem .4rem;background:#f8fafc;border-radius:6px;text-align:center;border:1px solid var(--border)}
+.ascii-cell .char{font-size:.9rem;font-weight:700;color:var(--accent)}
+.ascii-cell .vals{color:var(--text-muted);font-size:.6rem}
+.ascii-highlight{background:var(--accent-light)!important;border-color:var(--accent)!important}
+
+/* TEXT CONVERTER */
+.text-input{width:100%;padding:.55rem .8rem;border:2px solid var(--border);border-radius:10px;font-family:'Fira Mono',monospace;font-size:.9rem;outline:none;resize:vertical;min-height:2.5rem}
+.text-input:focus{border-color:var(--accent)}
+.text-output{background:#f8fafc;border:1.5px dashed var(--border);border-radius:10px;padding:.6rem .8rem;font-family:'Fira Mono',monospace;font-size:.75rem;word-break:break-all;min-height:2.5rem;margin-top:.4rem;line-height:1.8}
+
+/* IP PRACTICE */
+.practice-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
+.prac-label{font-weight:600;font-size:.82rem;min-width:8rem}
+.prac-val{font-family:'Fira Mono',monospace;font-weight:700;font-size:.95rem}
+.prac-answer{padding:.4rem .7rem;border:2px solid var(--border);border-radius:8px;font-family:'Fira Mono',monospace;font-size:.9rem;outline:none;width:18rem}
+.prac-answer:focus{border-color:var(--accent)}
+.prac-btn{padding:.35rem .8rem;border:none;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:inherit;background:var(--accent);color:#fff;transition:.2s}
+.prac-btn:hover{background:#4338ca}
+.prac-result{font-size:.8rem;font-weight:600;margin-left:.5rem}
+.prac-correct{color:#22c55e}.prac-wrong{color:#ef4444}
+</style>
+</head>
+<body>
+<nav class="top-nav">
+  <a href="index.html">🏠 Back to Dashboard</a>
+</nav>
+<header class="site-header">
+  <h1>🔄 Binary / Decimal / Hex Converter</h1>
+  <p>Convert between number systems, toggle individual bits, and practice IP address conversions</p>
+</header>
+<main class="main">
+  <!-- NUMBER CONVERTER -->
+  <div class="card">
+    <div class="card-title">🔢 Number Converter (0–255 for single octet, 0–4294967295 for 32-bit)</div>
+    <div class="conv-row"><span class="conv-label">Decimal</span><input class="conv-input" id="dec-in" type="text" value="192" placeholder="e.g. 192"></div>
+    <div class="conv-row"><span class="conv-label">Binary</span><input class="conv-input" id="bin-in" type="text" value="11000000" placeholder="e.g. 11000000"></div>
+    <div class="conv-row"><span class="conv-label">Hex</span><input class="conv-input" id="hex-in" type="text" value="C0" placeholder="e.g. C0"></div>
+    <div class="conv-row"><span class="conv-label">Octal</span><input class="conv-input" id="oct-in" type="text" value="300" placeholder="e.g. 300"></div>
+    <div class="presets">
+      <span style="font-size:.72rem;font-weight:600;color:var(--text-muted);margin-right:.3rem">Quick:</span>
+      <button class="preset-btn" onclick="setDec(0)">0</button>
+      <button class="preset-btn" onclick="setDec(127)">127</button>
+      <button class="preset-btn" onclick="setDec(128)">128</button>
+      <button class="preset-btn" onclick="setDec(192)">192</button>
+      <button class="preset-btn" onclick="setDec(224)">224</button>
+      <button class="preset-btn" onclick="setDec(240)">240</button>
+      <button class="preset-btn" onclick="setDec(255)">255</button>
+      <button class="preset-btn" onclick="setDec(65535)">65535</button>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE BIT TOGGLES -->
+  <div class="card">
+    <div class="card-title">💡 Interactive 8-Bit Toggle (click bits to flip)</div>
+    <div class="bit-pos" id="bit-pos-row"></div>
+    <div class="bit-grid" id="bit-grid"></div>
+    <div class="bit-weight" id="bit-weight-row"></div>
+    <div style="margin-top:.7rem;font-size:.88rem">
+      <strong>Value:</strong> <span id="bit-dec" style="font-family:'Fira Mono',monospace;font-weight:700;color:var(--accent)">192</span>
+      <span style="color:var(--text-muted);margin:0 .5rem">|</span>
+      <strong>Hex:</strong> <span id="bit-hex" style="font-family:'Fira Mono',monospace;font-weight:700;color:#7c3aed">C0</span>
+      <span style="color:var(--text-muted);margin:0 .5rem">|</span>
+      <strong>Calculation:</strong> <span id="bit-calc" style="font-family:'Fira Mono',monospace;font-size:.8rem;color:var(--text-muted)"></span>
+    </div>
+    <div class="presets" style="margin-top:.5rem">
+      <span style="font-size:.72rem;font-weight:600;color:var(--text-muted);margin-right:.3rem">Masks:</span>
+      <button class="preset-btn" onclick="setBits(0)">0 (/0)</button>
+      <button class="preset-btn" onclick="setBits(128)">/1</button>
+      <button class="preset-btn" onclick="setBits(192)">/2</button>
+      <button class="preset-btn" onclick="setBits(224)">/3</button>
+      <button class="preset-btn" onclick="setBits(240)">/4</button>
+      <button class="preset-btn" onclick="setBits(248)">/5</button>
+      <button class="preset-btn" onclick="setBits(252)">/6</button>
+      <button class="preset-btn" onclick="setBits(254)">/7</button>
+      <button class="preset-btn" onclick="setBits(255)">/8</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- TEXT TO BINARY -->
+    <div class="card">
+      <div class="card-title">📝 Text → Binary / Hex (ASCII)</div>
+      <textarea class="text-input" id="text-in" placeholder="Type text here…" rows="2">Hello</textarea>
+      <div class="text-output" id="text-bin"></div>
+      <div class="text-output" id="text-hex"></div>
+      <div class="text-output" id="text-dec"></div>
+    </div>
+    <!-- PRACTICE -->
+    <div class="card">
+      <div class="card-title">🎯 Quick Practice</div>
+      <div id="practice-area"></div>
+      <button class="prac-btn" onclick="newPractice()" style="margin-top:.6rem">New Question</button>
+    </div>
+  </div>
+
+  <!-- ASCII REFERENCE -->
+  <div class="card">
+    <div class="card-title">📖 ASCII Reference Table (printable characters 32–126)</div>
+    <div class="ascii-grid" id="ascii-grid"></div>
+  </div>
+</main>
+<script>
+const $dec=document.getElementById('dec-in'),$bin=document.getElementById('bin-in'),$hex=document.getElementById('hex-in'),$oct=document.getElementById('oct-in');
+let currentVal=192;
+
+function updateAll(src){
+  [].forEach.call(document.querySelectorAll('.conv-input'),e=>e.classList.remove('error'));
+  if(src!=='dec')$dec.value=currentVal;
+  if(src!=='bin')$bin.value=currentVal.toString(2);
+  if(src!=='hex')$hex.value=currentVal.toString(16).toUpperCase();
+  if(src!=='oct')$oct.value=currentVal.toString(8);
+  if(currentVal<=255)renderBits(currentVal);
+}
+function setDec(v){currentVal=v;updateAll('preset')}
+$dec.addEventListener('input',()=>{const v=parseInt($dec.value,10);if(!isNaN(v)&&v>=0&&v<=4294967295){currentVal=v;updateAll('dec')}else{$dec.classList.add('error')}});
+$bin.addEventListener('input',()=>{const v=parseInt($bin.value,2);if(!isNaN(v)&&v>=0&&/^[01]+$/.test($bin.value)){currentVal=v;updateAll('bin')}else{$bin.classList.add('error')}});
+$hex.addEventListener('input',()=>{const v=parseInt($hex.value,16);if(!isNaN(v)&&v>=0&&/^[0-9a-fA-F]+$/.test($hex.value)){currentVal=v;updateAll('hex')}else{$hex.classList.add('error')}});
+$oct.addEventListener('input',()=>{const v=parseInt($oct.value,8);if(!isNaN(v)&&v>=0&&/^[0-7]+$/.test($oct.value)){currentVal=v;updateAll('oct')}else{$oct.classList.add('error')}});
+
+/* BIT GRID */
+let bits=[1,1,0,0,0,0,0,0];
+function renderBits(val){
+  bits=[];for(let i=7;i>=0;i--)bits.push((val>>i)&1);
+  const grid=document.getElementById('bit-grid');
+  const posRow=document.getElementById('bit-pos-row');
+  const wRow=document.getElementById('bit-weight-row');
+  grid.innerHTML='';posRow.innerHTML='';wRow.innerHTML='';
+  for(let i=0;i<8;i++){
+    const b=document.createElement('div');
+    b.className='bit-box '+(bits[i]?'on':'off');
+    b.textContent=bits[i];
+    b.onclick=()=>{bits[i]=bits[i]?0:1;const v=bits.reduce((a,b,i)=>a+(b<<(7-i)),0);currentVal=v;updateAll('bits');renderBits(v)};
+    grid.appendChild(b);
+    posRow.innerHTML+=`<span>${7-i}</span>`;
+    wRow.innerHTML+=`<span>${Math.pow(2,7-i)}</span>`;
+  }
+  document.getElementById('bit-dec').textContent=val;
+  document.getElementById('bit-hex').textContent=val.toString(16).toUpperCase();
+  const parts=[];bits.forEach((b,i)=>{if(b)parts.push(Math.pow(2,7-i))});
+  document.getElementById('bit-calc').textContent=parts.length?parts.join(' + ')+' = '+val:'0';
+}
+function setBits(v){currentVal=v;updateAll('preset')}
+
+/* TEXT CONVERTER */
+const $textIn=document.getElementById('text-in');
+function renderText(){
+  const t=$textIn.value;
+  let binArr=[],hexArr=[],decArr=[];
+  for(let i=0;i<t.length;i++){
+    const c=t.charCodeAt(i);
+    binArr.push(c.toString(2).padStart(8,'0'));
+    hexArr.push(c.toString(16).toUpperCase().padStart(2,'0'));
+    decArr.push(c);
+  }
+  document.getElementById('text-bin').innerHTML='<strong style="color:var(--text-muted);font-size:.68rem">BIN:</strong> '+binArr.join(' ');
+  document.getElementById('text-hex').innerHTML='<strong style="color:var(--text-muted);font-size:.68rem">HEX:</strong> '+hexArr.join(' ');
+  document.getElementById('text-dec').innerHTML='<strong style="color:var(--text-muted);font-size:.68rem">DEC:</strong> '+decArr.join(' ');
+}
+$textIn.addEventListener('input',renderText);
+
+/* ASCII TABLE */
+function renderASCII(){
+  const g=document.getElementById('ascii-grid');let h='';
+  for(let i=32;i<=126;i++){
+    const ch=String.fromCharCode(i);
+    h+=`<div class="ascii-cell"><div class="char">${ch==='<'?'&lt;':ch==='>'?'&gt;':ch==='&'?'&amp;':ch==='"'?'&quot;':ch}</div><div class="vals">${i} | 0x${i.toString(16).toUpperCase()} | ${i.toString(2).padStart(8,'0')}</div></div>`;
+  }
+  g.innerHTML=h;
+}
+
+/* PRACTICE */
+let practiceAnswer='';
+function newPractice(){
+  const types=['dec2bin','bin2dec','dec2hex','hex2dec','ip2bin','bin2ip'];
+  const type=types[Math.floor(Math.random()*types.length)];
+  const area=document.getElementById('practice-area');
+  let q='',hint='';
+  if(type==='dec2bin'){const v=Math.floor(Math.random()*256);q=`Convert decimal <strong>${v}</strong> to binary`;practiceAnswer=v.toString(2).padStart(8,'0');hint='8-bit binary'}
+  else if(type==='bin2dec'){const v=Math.floor(Math.random()*256);const b=v.toString(2).padStart(8,'0');q=`Convert binary <strong>${b}</strong> to decimal`;practiceAnswer=v.toString();hint='Decimal number'}
+  else if(type==='dec2hex'){const v=Math.floor(Math.random()*256);q=`Convert decimal <strong>${v}</strong> to hexadecimal`;practiceAnswer=v.toString(16).toUpperCase();hint='Hex (uppercase)'}
+  else if(type==='hex2dec'){const v=Math.floor(Math.random()*256);q=`Convert hex <strong>${v.toString(16).toUpperCase()}</strong> to decimal`;practiceAnswer=v.toString();hint='Decimal number'}
+  else if(type==='ip2bin'){const o=Array.from({length:4},()=>Math.floor(Math.random()*256));const ip=o.join('.');q=`Convert IP <strong>${ip}</strong> first octet (${o[0]}) to binary`;practiceAnswer=o[0].toString(2).padStart(8,'0');hint='8-bit binary'}
+  else{const v=Math.floor(Math.random()*256);const b=v.toString(2).padStart(8,'0');q=`Binary octet <strong>${b}</strong> — what decimal value?`;practiceAnswer=v.toString();hint='Decimal 0-255'}
+  area.innerHTML=`<div class="practice-row"><div class="prac-label" style="min-width:100%">${q}</div></div>
+    <div class="practice-row"><input class="prac-answer" id="prac-ans" placeholder="${hint}" onkeydown="if(event.key==='Enter')checkAnswer()"><button class="prac-btn" onclick="checkAnswer()">Check</button><span class="prac-result" id="prac-res"></span></div>`;
+}
+function checkAnswer(){
+  const ans=document.getElementById('prac-ans').value.trim().toUpperCase();
+  const res=document.getElementById('prac-res');
+  if(ans===practiceAnswer.toUpperCase()){res.className='prac-result prac-correct';res.textContent='✓ Correct!'}
+  else{res.className='prac-result prac-wrong';res.textContent='✗ Answer: '+practiceAnswer}
+}
+
+/* INIT */
+updateAll('preset');renderText();renderASCII();newPractice();
+</script>
+</body>
+</html>

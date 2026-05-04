@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protocol & Port Reference — Networking Teaching Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f7fa;--surface:#fff;--text:#1e293b;--text-muted:#64748b;--border:#e2e8f0;--accent:#4f46e5;--accent-light:#e0e7ff;--radius:14px;--shadow:0 2px 12px rgba(0,0,0,.06)}
+html{font-size:17px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+.top-nav{display:flex;gap:.5rem;padding:.5rem 1rem;background:#fff;border-bottom:1px solid var(--border);font-size:.8rem;flex-wrap:wrap}
+.top-nav a{padding:.35rem .8rem;border-radius:8px;text-decoration:none;color:var(--text-muted);font-weight:600;transition:.2s}
+.top-nav a:hover,.top-nav a.active{background:var(--accent);color:#fff}
+.site-header{text-align:center;padding:2rem 1rem 1.2rem;background:linear-gradient(135deg,#0369a1 0%,#0ea5e9 100%);color:#fff}
+.site-header h1{font-size:1.8rem;font-weight:800}
+.site-header p{font-size:.9rem;opacity:.85;margin-top:.3rem}
+.main{max-width:80rem;margin:1.5rem auto 3rem;padding:0 1rem;display:flex;flex-direction:column;gap:1.2rem}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.4rem 1.6rem}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+
+/* FILTERS */
+.filter-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.search-box{flex:1;min-width:200px;padding:.5rem .8rem;border:2px solid var(--border);border-radius:10px;font-size:.9rem;font-family:inherit;outline:none;transition:.2s}
+.search-box:focus{border-color:var(--accent)}
+.filter-btn{padding:.35rem .75rem;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s;color:var(--text-muted)}
+.filter-btn:hover,.filter-btn.active{border-color:var(--accent);color:#fff;background:var(--accent)}
+
+/* TABLE */
+.proto-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.proto-table th{text-align:left;padding:.55rem .6rem;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);border-bottom:2px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1}
+.proto-table td{padding:.5rem .6rem;border-bottom:1px solid var(--border);vertical-align:top}
+.proto-table tr:hover td{background:#f8fafc}
+.proto-table tr.hidden{display:none}
+.port-badge{font-family:'Fira Mono',monospace;font-weight:700;font-size:.78rem;color:var(--accent)}
+.layer-badge{display:inline-block;padding:.1rem .5rem;border-radius:5px;font-size:.68rem;font-weight:700;color:#fff;white-space:nowrap}
+.transport-badge{font-size:.68rem;font-weight:600;padding:.1rem .4rem;border-radius:4px}
+.tcp-b{background:#dbeafe;color:#2563eb}.udp-b{background:#fef3c7;color:#d97706}.both-b{background:#e0e7ff;color:#4f46e5}
+.proto-desc{font-size:.75rem;color:var(--text-muted);max-width:20rem}
+
+/* LAYER COLORS */
+.l7{background:#8b5cf6}.l6{background:#3b82f6}.l5{background:#06b6d4}.l4{background:#22c55e}.l3{background:#eab308}.l2{background:#f97316}.l1{background:#ef4444}
+
+/* PORT RANGES */
+.range-bar{display:flex;height:2rem;border-radius:8px;overflow:hidden;margin-bottom:.5rem;font-size:.65rem;font-weight:700;color:#fff}
+.range-bar div{display:flex;align-items:center;justify-content:center;transition:.3s}
+.rng-well{background:#22c55e;flex:1.6}.rng-reg{background:#3b82f6;flex:48.2}.rng-dyn{background:#f97316;flex:16.4}
+
+/* COMPARISON TABLE */
+.cmp-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.cmp-table th,.cmp-table td{padding:.5rem .6rem;border:1px solid var(--border);text-align:center}
+.cmp-table th{background:#f8fafc;font-size:.7rem;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted)}
+.cmp-table .feat{text-align:left;font-weight:600}
+.tcp-col{background:#eff6ff}.udp-col{background:#fffbeb}
+</style>
+</head>
+<body>
+<nav class="top-nav">
+  <a href="index.html">🏠 Back to Dashboard</a>
+</nav>
+<header class="site-header">
+  <h1>📋 Protocol & Port Reference</h1>
+  <p>Common networking protocols organized by layer with port numbers, transport type, and descriptions</p>
+</header>
+<main class="main">
+  <!-- PORT RANGES -->
+  <div class="card">
+    <div class="card-title">🔢 Port Number Ranges (0–65535)</div>
+    <div class="range-bar">
+      <div class="rng-well">0–1023<br>Well-Known</div>
+      <div class="rng-reg">1024–49151<br>Registered</div>
+      <div class="rng-dyn">49152–65535<br>Dynamic/Private</div>
+    </div>
+    <div style="font-size:.75rem;color:var(--text-muted)"><strong>Well-Known (0–1023):</strong> Reserved for standard services (HTTP, FTP, SSH). Require root/admin. &nbsp;<strong>Registered (1024–49151):</strong> Assigned by IANA to specific applications. &nbsp;<strong>Dynamic (49152–65535):</strong> Ephemeral ports used by clients for outgoing connections.</div>
+  </div>
+
+  <!-- TCP vs UDP -->
+  <div class="card">
+    <div class="card-title">⚔️ TCP vs UDP Comparison</div>
+    <table class="cmp-table">
+      <tr><th>Feature</th><th class="tcp-col">TCP</th><th class="udp-col">UDP</th></tr>
+      <tr><td class="feat">Connection</td><td class="tcp-col">Connection-oriented (3-way handshake)</td><td class="udp-col">Connectionless</td></tr>
+      <tr><td class="feat">Reliability</td><td class="tcp-col">Guaranteed delivery, retransmission</td><td class="udp-col">Best-effort, no guarantee</td></tr>
+      <tr><td class="feat">Ordering</td><td class="tcp-col">Maintains order (sequence numbers)</td><td class="udp-col">No ordering</td></tr>
+      <tr><td class="feat">Speed</td><td class="tcp-col">Slower (overhead)</td><td class="udp-col">Faster (minimal overhead)</td></tr>
+      <tr><td class="feat">Flow Control</td><td class="tcp-col">Yes (sliding window)</td><td class="udp-col">No</td></tr>
+      <tr><td class="feat">Error Checking</td><td class="tcp-col">Checksum + retransmission</td><td class="udp-col">Checksum only</td></tr>
+      <tr><td class="feat">Header Size</td><td class="tcp-col">20–60 bytes</td><td class="udp-col">8 bytes</td></tr>
+      <tr><td class="feat">Use Cases</td><td class="tcp-col">Web (HTTP), Email (SMTP), File Transfer (FTP)</td><td class="udp-col">DNS, Streaming, VoIP, Gaming</td></tr>
+    </table>
+  </div>
+
+  <!-- PROTOCOL TABLE -->
+  <div class="card">
+    <div class="card-title">📡 Protocol Directory</div>
+    <div class="filter-row">
+      <input class="search-box" id="search" type="text" placeholder="Search protocols, ports, descriptions…">
+      <button class="filter-btn active" data-layer="all" onclick="filterLayer('all',this)">All</button>
+      <button class="filter-btn" data-layer="7" onclick="filterLayer('7',this)">L7 App</button>
+      <button class="filter-btn" data-layer="4" onclick="filterLayer('4',this)">L4 Transport</button>
+      <button class="filter-btn" data-layer="3" onclick="filterLayer('3',this)">L3 Network</button>
+      <button class="filter-btn" data-layer="2" onclick="filterLayer('2',this)">L2 Data Link</button>
+    </div>
+    <div style="overflow-x:auto">
+    <table class="proto-table" id="proto-table">
+      <thead><tr><th>Protocol</th><th>Port(s)</th><th>Transport</th><th>OSI Layer</th><th>Description</th></tr></thead>
+      <tbody id="proto-body"></tbody>
+    </table>
+    </div>
+  </div>
+</main>
+<script>
+const PROTOCOLS=[
+  {name:'HTTP',port:'80',transport:'TCP',layer:7,desc:'HyperText Transfer Protocol — web page delivery (unencrypted)'},
+  {name:'HTTPS',port:'443',transport:'TCP',layer:7,desc:'HTTP Secure — encrypted web traffic via TLS/SSL'},
+  {name:'FTP',port:'20, 21',transport:'TCP',layer:7,desc:'File Transfer Protocol — 21=control, 20=data transfer'},
+  {name:'SFTP',port:'22',transport:'TCP',layer:7,desc:'SSH File Transfer Protocol — secure file transfer over SSH'},
+  {name:'SSH',port:'22',transport:'TCP',layer:7,desc:'Secure Shell — encrypted remote terminal access'},
+  {name:'Telnet',port:'23',transport:'TCP',layer:7,desc:'Remote terminal (unencrypted — insecure, use SSH instead)'},
+  {name:'SMTP',port:'25, 587',transport:'TCP',layer:7,desc:'Simple Mail Transfer Protocol — sending email (587=submission with auth)'},
+  {name:'POP3',port:'110, 995',transport:'TCP',layer:7,desc:'Post Office Protocol v3 — retrieving email (995=SSL)'},
+  {name:'IMAP',port:'143, 993',transport:'TCP',layer:7,desc:'Internet Message Access Protocol — email sync (993=SSL)'},
+  {name:'DNS',port:'53',transport:'Both',layer:7,desc:'Domain Name System — resolves domain names to IP addresses. UDP for queries, TCP for zone transfers'},
+  {name:'DHCP',port:'67, 68',transport:'UDP',layer:7,desc:'Dynamic Host Configuration Protocol — automatic IP assignment. 67=server, 68=client'},
+  {name:'TFTP',port:'69',transport:'UDP',layer:7,desc:'Trivial FTP — simple file transfer with no auth (used in PXE boot)'},
+  {name:'SNMP',port:'161, 162',transport:'UDP',layer:7,desc:'Simple Network Management Protocol — device monitoring. 162=traps'},
+  {name:'NTP',port:'123',transport:'UDP',layer:7,desc:'Network Time Protocol — clock synchronization across devices'},
+  {name:'LDAP',port:'389, 636',transport:'TCP',layer:7,desc:'Lightweight Directory Access Protocol — directory services (636=LDAPS with SSL)'},
+  {name:'RDP',port:'3389',transport:'TCP',layer:7,desc:'Remote Desktop Protocol — Windows remote desktop access'},
+  {name:'MySQL',port:'3306',transport:'TCP',layer:7,desc:'MySQL database server default port'},
+  {name:'PostgreSQL',port:'5432',transport:'TCP',layer:7,desc:'PostgreSQL database server default port'},
+  {name:'Redis',port:'6379',transport:'TCP',layer:7,desc:'Redis in-memory data store default port'},
+  {name:'MongoDB',port:'27017',transport:'TCP',layer:7,desc:'MongoDB NoSQL database default port'},
+  {name:'SMB',port:'445',transport:'TCP',layer:7,desc:'Server Message Block — Windows file/printer sharing'},
+  {name:'Syslog',port:'514',transport:'UDP',layer:7,desc:'System logging — centralized log collection'},
+  {name:'MQTT',port:'1883, 8883',transport:'TCP',layer:7,desc:'Message Queue Telemetry Transport — IoT messaging (8883=TLS)'},
+  {name:'SIP',port:'5060, 5061',transport:'Both',layer:7,desc:'Session Initiation Protocol — VoIP call setup (5061=TLS)'},
+  {name:'TCP',port:'—',transport:'—',layer:4,desc:'Transmission Control Protocol — reliable, ordered, connection-oriented delivery'},
+  {name:'UDP',port:'—',transport:'—',layer:4,desc:'User Datagram Protocol — fast, connectionless, best-effort delivery'},
+  {name:'TLS/SSL',port:'—',transport:'TCP',layer:4,desc:'Transport Layer Security — encrypts TCP connections (HTTPS, SMTPS, etc.)'},
+  {name:'IPv4',port:'—',transport:'—',layer:3,desc:'Internet Protocol v4 — 32-bit addressing, packet routing between networks'},
+  {name:'IPv6',port:'—',transport:'—',layer:3,desc:'Internet Protocol v6 — 128-bit addressing, improved header, no broadcast'},
+  {name:'ICMP',port:'—',transport:'—',layer:3,desc:'Internet Control Message Protocol — ping, traceroute, error reporting (Type/Code based)'},
+  {name:'ARP',port:'—',transport:'—',layer:2,desc:'Address Resolution Protocol — maps IPv4 addresses to MAC addresses on a LAN'},
+  {name:'RARP',port:'—',transport:'—',layer:2,desc:'Reverse ARP — maps MAC address to IP (legacy, replaced by DHCP)'},
+  {name:'OSPF',port:'—',transport:'—',layer:3,desc:'Open Shortest Path First — link-state routing protocol using Dijkstra\'s algorithm'},
+  {name:'BGP',port:'179',transport:'TCP',layer:3,desc:'Border Gateway Protocol — inter-AS routing, the "routing protocol of the Internet"'},
+  {name:'RIP',port:'520',transport:'UDP',layer:3,desc:'Routing Information Protocol — distance-vector routing, max 15 hops'},
+  {name:'EIGRP',port:'—',transport:'—',layer:3,desc:'Enhanced Interior Gateway Routing Protocol — Cisco hybrid routing protocol'},
+  {name:'PPP',port:'—',transport:'—',layer:2,desc:'Point-to-Point Protocol — serial link encapsulation with auth (PAP/CHAP)'},
+  {name:'Ethernet',port:'—',transport:'—',layer:2,desc:'IEEE 802.3 — dominant LAN technology, MAC addressing, CSMA/CD'},
+  {name:'Wi-Fi',port:'—',transport:'—',layer:2,desc:'IEEE 802.11 — wireless LAN, CSMA/CA, WPA2/WPA3 security'},
+];
+
+function renderTable(filter,search){
+  const tbody=document.getElementById('proto-body');
+  tbody.innerHTML='';
+  const s=(search||'').toLowerCase();
+  for(const p of PROTOCOLS){
+    if(filter!=='all'&&p.layer.toString()!==filter)continue;
+    if(s&&!p.name.toLowerCase().includes(s)&&!p.port.includes(s)&&!p.desc.toLowerCase().includes(s))continue;
+    const lc=p.layer<=2?'l'+p.layer:p.layer<=3?'l3':p.layer<=4?'l4':'l7';
+    const tc=p.transport==='TCP'?'tcp-b':p.transport==='UDP'?'udp-b':'both-b';
+    const layerName=p.layer===7?'Application':p.layer===4?'Transport':p.layer===3?'Network':p.layer===2?'Data Link':'L'+p.layer;
+    tbody.innerHTML+=`<tr>
+      <td><strong>${p.name}</strong></td>
+      <td><span class="port-badge">${p.port}</span></td>
+      <td><span class="transport-badge ${tc}">${p.transport}</span></td>
+      <td><span class="layer-badge ${lc}">L${p.layer} ${layerName}</span></td>
+      <td class="proto-desc">${p.desc}</td>
+    </tr>`;
+  }
+}
+
+let currentFilter='all';
+function filterLayer(layer,btn){
+  currentFilter=layer;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(layer,document.getElementById('search').value);
+}
+document.getElementById('search').addEventListener('input',e=>{renderTable(currentFilter,e.target.value)});
+
+renderTable('all','');
+</script>
+</body>
+</html>

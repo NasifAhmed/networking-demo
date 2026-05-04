@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPv4 Subnet Calculator — Interactive Teaching Tool</title>
+<meta name="description" content="Interactive IPv4 subnetting visualization tool for teaching network addressing, subnet masks, and binary AND operations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fa;--surface:#fff;--text:#1e293b;--text-muted:#64748b;
+  --border:#e2e8f0;--accent:#4f46e5;--accent-light:#e0e7ff;
+  --radius:14px;--shadow:0 2px 12px rgba(0,0,0,.06);
+  --net-color:#4f46e5;--subnet-color:#e85d04;--host-color:#2d6a4f;
+}
+html{font-size:17px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+
+/* NAV */
+.top-nav{display:flex;gap:.5rem;padding:.5rem 1rem;background:#fff;border-bottom:1px solid var(--border);font-size:.8rem}
+.top-nav a{padding:.35rem .8rem;border-radius:8px;text-decoration:none;color:var(--text-muted);font-weight:600;transition:.2s}
+.top-nav a:hover,.top-nav a.active{background:var(--accent);color:#fff}
+
+/* HEADER */
+.site-header{text-align:center;padding:2rem 1rem 1.2rem;background:linear-gradient(135deg,#2d6a4f 0%,#40916c 100%);color:#fff}
+.site-header h1{font-size:1.8rem;font-weight:800;letter-spacing:-.02em}
+.site-header p{font-size:.9rem;opacity:.85;margin-top:.3rem;max-width:40rem;margin-inline:auto}
+
+/* MAIN LAYOUT */
+.main{max-width:80rem;margin:1.5rem auto 3rem;padding:0 1rem;display:flex;flex-direction:column;gap:1.2rem}
+
+/* CARD */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.4rem 1.6rem}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+
+/* IP INPUT */
+.ip-input-row{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.octet-input{
+  width:4.5rem;padding:.5rem;border:2px solid var(--border);border-radius:10px;
+  font-family:'Fira Mono',monospace;font-size:1.1rem;text-align:center;
+  outline:none;transition:border .2s;font-weight:600;
+}
+.octet-input:focus{border-color:var(--accent)}
+.dot{font-size:1.4rem;font-weight:800;color:var(--text-muted)}
+
+/* CIDR SLIDER */
+.cidr-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem}
+.cidr-slider{flex:1;min-width:200px;accent-color:var(--accent);height:6px;cursor:pointer}
+.cidr-val{font-family:'Fira Mono',monospace;font-size:1.2rem;font-weight:800;color:var(--accent);min-width:3rem}
+.mask-decimal{font-size:.85rem;color:var(--text-muted);font-family:'Fira Mono',monospace}
+
+/* BINARY VIEW */
+.binary-section{overflow-x:auto}
+.binary-table{width:100%;border-collapse:collapse;font-family:'Fira Mono',monospace;font-size:.75rem}
+.binary-table th{font-size:.65rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;padding:.3rem .2rem;letter-spacing:.04em;text-align:left;white-space:nowrap}
+.binary-table td{padding:.25rem 0}
+.binary-table .row-label{font-weight:700;font-size:.7rem;color:var(--text-muted);width:7rem;padding-right:.5rem;font-family:'Inter',sans-serif}
+.bit-cell{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:1.6rem;height:1.6rem;border-radius:4px;margin:1px;font-weight:700;font-size:.72rem;
+  transition:all .25s;
+}
+.bit-net{background:#e0e7ff;color:var(--net-color)}
+.bit-subnet{background:#fff3e0;color:var(--subnet-color)}
+.bit-host{background:#e8f5e9;color:var(--host-color)}
+.bit-one{background:var(--accent);color:#fff}
+.bit-zero{background:#f1f5f9;color:#94a3b8}
+.octet-sep{display:inline-block;width:8px}
+.bit-and-res-one{background:#22c55e;color:#fff}
+.bit-and-res-zero{background:#f1f5f9;color:#94a3b8}
+
+/* LEGEND */
+.legend{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.6rem;font-size:.72rem;font-weight:600}
+.legend-item{display:flex;align-items:center;gap:.3rem}
+.legend-swatch{width:14px;height:14px;border-radius:4px}
+
+/* AND VIZ */
+.and-viz{font-family:'Fira Mono',monospace;font-size:.78rem}
+.and-row{display:flex;align-items:center;gap:.4rem;padding:.3rem 0}
+.and-row .and-label{width:7rem;font-weight:700;font-size:.7rem;color:var(--text-muted);flex-shrink:0;font-family:'Inter',sans-serif}
+.and-row .and-bits{display:flex;align-items:center;flex-wrap:wrap}
+.and-op{font-size:1rem;font-weight:800;color:var(--accent);padding:0 .5rem;width:7rem;text-align:center}
+.and-line{border:none;border-top:2.5px solid var(--accent);margin:.2rem 0 .3rem 7.4rem;width:calc(100% - 7.4rem)}
+
+/* RESULTS */
+.results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem}
+.result-box{background:#f8fafc;border:1.5px solid var(--border);border-radius:10px;padding:.8rem 1rem}
+.result-label{font-size:.68rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.result-value{font-family:'Fira Mono',monospace;font-size:1rem;font-weight:700;margin-top:.15rem;word-break:break-all}
+.result-note{font-size:.65rem;color:var(--text-muted);margin-top:.1rem}
+
+/* SUBNET BITS ALLOC */
+.alloc-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.alloc-slider{flex:1;min-width:150px;accent-color:var(--subnet-color);height:6px;cursor:pointer}
+.alloc-info{font-size:.82rem;color:var(--text-muted)}
+.alloc-info strong{color:var(--text)}
+
+/* ADDRESS CLASS */
+.class-badge{display:inline-block;padding:.2rem .7rem;border-radius:6px;font-size:.75rem;font-weight:700;color:#fff}
+.class-A{background:#3b82f6}.class-B{background:#8b5cf6}.class-C{background:#22c55e}.class-D{background:#f97316}.class-E{background:#ef4444}
+
+@media(max-width:640px){
+  html{font-size:14px}
+  .bit-cell{width:1.3rem;height:1.3rem;font-size:.6rem}
+  .octet-input{width:3.5rem;font-size:.9rem}
+}
+</style>
+</head>
+<body>
+
+<nav class="top-nav" id="top-nav">
+  <a href="index.html">🏠 Back to Dashboard</a>
+</nav>
+
+<header class="site-header">
+  <h1>📡 IPv4 Subnet Calculator</h1>
+  <p>Change the IP address and subnet mask to see how bits are divided into network, subnet, and host portions</p>
+</header>
+
+<main class="main" id="main">
+  <!-- IP & MASK INPUT -->
+  <div class="card">
+    <div class="card-title">🔢 IPv4 Address & Subnet Mask</div>
+    <div class="ip-input-row" id="ip-row">
+      <span style="font-weight:700;font-size:.8rem;color:var(--text-muted);width:5rem">IP Address</span>
+      <input class="octet-input" id="o0" type="number" min="0" max="255" value="192">
+      <span class="dot">.</span>
+      <input class="octet-input" id="o1" type="number" min="0" max="255" value="168">
+      <span class="dot">.</span>
+      <input class="octet-input" id="o2" type="number" min="0" max="255" value="1">
+      <span class="dot">.</span>
+      <input class="octet-input" id="o3" type="number" min="0" max="255" value="100">
+    </div>
+    <div class="cidr-row">
+      <span style="font-weight:700;font-size:.8rem;color:var(--text-muted);width:5rem">Mask</span>
+      <input type="range" class="cidr-slider" id="cidr-slider" min="0" max="32" value="24">
+      <span class="cidr-val" id="cidr-val">/24</span>
+      <span class="mask-decimal" id="mask-decimal">255.255.255.0</span>
+    </div>
+  </div>
+
+  <!-- ADDRESS CLASS -->
+  <div class="card">
+    <div class="card-title">🏷️ Address Class & Type</div>
+    <div id="class-info" style="font-size:.88rem;line-height:1.7"></div>
+  </div>
+
+  <!-- SUBNET BITS ALLOCATION -->
+  <div class="card">
+    <div class="card-title">🧮 Subnet Bit Allocation</div>
+    <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:.6rem">Borrow bits from the host portion to create subnets. The default mask bits are the "network" bits; borrowed bits become "subnet" bits.</p>
+    <div class="alloc-row">
+      <span style="font-weight:700;font-size:.8rem;color:var(--text-muted);min-width:8rem">Subnet bits:</span>
+      <input type="range" class="alloc-slider" id="subnet-slider" min="0" max="0" value="0">
+      <span class="alloc-info" id="alloc-info">0 bits</span>
+    </div>
+    <div id="alloc-results" style="margin-top:.7rem"></div>
+  </div>
+
+  <!-- BINARY VIEW -->
+  <div class="card">
+    <div class="card-title">💡 Binary Representation (32 bits)</div>
+    <div class="binary-section" id="binary-section"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-swatch" style="background:#e0e7ff"></div> Network bits</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#fff3e0"></div> Subnet bits</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#e8f5e9"></div> Host bits</div>
+    </div>
+  </div>
+
+  <!-- AND OPERATION -->
+  <div class="card">
+    <div class="card-title">⚙️ AND Operation (IP & Mask = Network Address)</div>
+    <div class="and-viz" id="and-viz"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card">
+    <div class="card-title">📊 Calculated Results</div>
+    <div class="results-grid" id="results-grid"></div>
+  </div>
+</main>
+
+<script>
+/* ===== STATE ===== */
+let ip = [192,168,1,100];
+let cidr = 24;
+let subnetBits = 0;
+
+const $o = [document.getElementById('o0'),document.getElementById('o1'),document.getElementById('o2'),document.getElementById('o3')];
+const $cidr = document.getElementById('cidr-slider');
+const $cidrVal = document.getElementById('cidr-val');
+const $maskDec = document.getElementById('mask-decimal');
+const $subSlider = document.getElementById('subnet-slider');
+const $allocInfo = document.getElementById('alloc-info');
+
+/* ===== HELPERS ===== */
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+function toBin8(n){return n.toString(2).padStart(8,'0')}
+function ip32(arr){return ((arr[0]<<24)|(arr[1]<<16)|(arr[2]<<8)|arr[3])>>>0}
+function mask32(c){return c===0?0:(0xFFFFFFFF<<(32-c))>>>0}
+function fromU32(v){return [(v>>>24)&255,(v>>>16)&255,(v>>>8)&255,v&255]}
+function dotted(arr){return arr.join('.')}
+function ipClass(first){
+  if(first<128)return{cls:'A',defMask:8,desc:'0–127: Large networks (16M hosts)',color:'class-A'};
+  if(first<192)return{cls:'B',defMask:16,desc:'128–191: Medium networks (65K hosts)',color:'class-B'};
+  if(first<224)return{cls:'C',defMask:24,desc:'192–223: Small networks (254 hosts)',color:'class-C'};
+  if(first<240)return{cls:'D',defMask:0,desc:'224–239: Multicast',color:'class-D'};
+  return{cls:'E',defMask:0,desc:'240–255: Experimental/Reserved',color:'class-E'};
+}
+function ipType(arr){
+  const [a,b,c,d]=arr;
+  if(a===10)return'Private (10.0.0.0/8)';
+  if(a===172&&b>=16&&b<=31)return'Private (172.16.0.0/12)';
+  if(a===192&&b===168)return'Private (192.168.0.0/16)';
+  if(a===127)return'Loopback (127.0.0.0/8)';
+  if(a===169&&b===254)return'Link-local / APIPA (169.254.0.0/16)';
+  if(a>=224&&a<=239)return'Multicast';
+  if(a>=240)return'Experimental/Reserved';
+  return'Public';
+}
+
+/* ===== RENDER ===== */
+function renderAll(){
+  const m32=mask32(cidr);
+  const i32=ip32(ip);
+  const net32=(i32&m32)>>>0;
+  const bcast32=(net32|(~m32>>>0))>>>0;
+  const maskArr=fromU32(m32);
+  const netArr=fromU32(net32);
+  const bcastArr=fromU32(bcast32);
+  const hostBits=32-cidr;
+  const maxSubBits=Math.max(0,hostBits-2);
+  $subSlider.max=maxSubBits;
+  if(subnetBits>maxSubBits){subnetBits=maxSubBits;$subSlider.value=subnetBits}
+  $cidrVal.textContent='/'+cidr;
+  $maskDec.textContent=dotted(maskArr);
+
+  // Class info
+  const cl=ipClass(ip[0]);
+  const ty=ipType(ip);
+  document.getElementById('class-info').innerHTML=`
+    <span class="class-badge ${cl.color}">Class ${cl.cls}</span>
+    &nbsp;${cl.desc}<br>
+    <strong>Type:</strong> ${ty} &nbsp;|&nbsp;
+    <strong>Default mask:</strong> ${cl.defMask?'/'+cl.defMask:'N/A (no default mask)'}
+  `;
+
+  // Subnet alloc
+  const effCidr=cidr+subnetBits;
+  const effHostBits=32-effCidr;
+  const numSubnets=Math.pow(2,subnetBits);
+  const hostsPerSub=effHostBits>=2?Math.pow(2,effHostBits)-2:0;
+  $allocInfo.textContent=subnetBits+' bits';
+  document.getElementById('alloc-results').innerHTML=`
+    <div class="results-grid">
+      <div class="result-box"><div class="result-label">Original Network Bits</div><div class="result-value">${cidr}</div></div>
+      <div class="result-box"><div class="result-label">Borrowed Subnet Bits</div><div class="result-value" style="color:var(--subnet-color)">${subnetBits}</div></div>
+      <div class="result-box"><div class="result-label">Remaining Host Bits</div><div class="result-value" style="color:var(--host-color)">${effHostBits}</div></div>
+      <div class="result-box"><div class="result-label"># of Subnets (2^${subnetBits})</div><div class="result-value">${numSubnets.toLocaleString()}</div></div>
+      <div class="result-box"><div class="result-label">Hosts per Subnet (2^${effHostBits}−2)</div><div class="result-value">${hostsPerSub>=0?hostsPerSub.toLocaleString():0}</div></div>
+      <div class="result-box"><div class="result-label">Effective Mask</div><div class="result-value">/${effCidr} (${dotted(fromU32(mask32(effCidr)))})</div></div>
+    </div>
+  `;
+
+  // Binary view
+  renderBinary(i32,m32,net32,cidr,subnetBits);
+  // AND viz
+  renderAND(i32,m32,net32,cidr,subnetBits);
+  // Results
+  renderResults(ip,netArr,bcastArr,maskArr,cidr,hostBits,net32,bcast32);
+}
+
+function bitClass(pos,cidr,subnetBits){
+  if(pos<cidr)return'bit-net';
+  if(pos<cidr+subnetBits)return'bit-subnet';
+  return'bit-host';
+}
+
+function renderBinary(i32,m32,net32,cidr,subBits){
+  const ipBin=i32.toString(2).padStart(32,'0');
+  const maskBin=m32.toString(2).padStart(32,'0');
+
+  let ipCells='',maskCells='';
+  for(let b=0;b<32;b++){
+    if(b>0&&b%8===0){ipCells+='<span class="octet-sep"></span>';maskCells+='<span class="octet-sep"></span>'}
+    const cls=bitClass(b,cidr,subBits);
+    ipCells+=`<span class="bit-cell ${cls}">${ipBin[b]}</span>`;
+    const mcls=maskBin[b]==='1'?'bit-one':'bit-zero';
+    maskCells+=`<span class="bit-cell ${mcls}">${maskBin[b]}</span>`;
+  }
+
+  // Bit position header
+  let posHeader='';
+  for(let b=0;b<32;b++){
+    if(b>0&&b%8===0)posHeader+='<span class="octet-sep"></span>';
+    posHeader+=`<span class="bit-cell" style="background:none;color:var(--text-muted);font-size:.55rem">${b}</span>`;
+  }
+
+  document.getElementById('binary-section').innerHTML=`
+    <table class="binary-table">
+      <tr><td class="row-label">Bit Position</td><td>${posHeader}</td></tr>
+      <tr><td class="row-label">IP Address</td><td>${ipCells}</td></tr>
+      <tr><td class="row-label">Subnet Mask</td><td>${maskCells}</td></tr>
+    </table>
+  `;
+}
+
+function renderAND(i32,m32,net32,cidr,subBits){
+  const ipBin=i32.toString(2).padStart(32,'0');
+  const maskBin=m32.toString(2).padStart(32,'0');
+  const netBin=net32.toString(2).padStart(32,'0');
+
+  let ipCells='',maskCells='',resCells='';
+  for(let b=0;b<32;b++){
+    if(b>0&&b%8===0){ipCells+='<span class="octet-sep"></span>';maskCells+='<span class="octet-sep"></span>';resCells+='<span class="octet-sep"></span>'}
+    const cls=bitClass(b,cidr,subBits);
+    ipCells+=`<span class="bit-cell ${cls}">${ipBin[b]}</span>`;
+    const mcls=maskBin[b]==='1'?'bit-one':'bit-zero';
+    maskCells+=`<span class="bit-cell ${mcls}">${maskBin[b]}</span>`;
+    const rcls=netBin[b]==='1'?'bit-and-res-one':'bit-and-res-zero';
+    resCells+=`<span class="bit-cell ${rcls}">${netBin[b]}</span>`;
+  }
+
+  document.getElementById('and-viz').innerHTML=`
+    <div class="and-row"><span class="and-label">IP Address</span><span class="and-bits">${ipCells}</span><span style="margin-left:.8rem;font-size:.8rem;color:var(--text-muted)">${dotted(ip)}</span></div>
+    <div class="and-row"><span class="and-label" style="font-size:.9rem;color:var(--accent)">AND &</span><span class="and-bits">${maskCells}</span><span style="margin-left:.8rem;font-size:.8rem;color:var(--text-muted)">${dotted(fromU32(m32))}</span></div>
+    <hr class="and-line">
+    <div class="and-row"><span class="and-label" style="color:var(--accent);font-weight:800">= Network</span><span class="and-bits">${resCells}</span><span style="margin-left:.8rem;font-size:.8rem;font-weight:700;color:var(--accent)">${dotted(fromU32(net32))}</span></div>
+  `;
+}
+
+function renderResults(ip,netArr,bcastArr,maskArr,cidr,hostBits,net32,bcast32){
+  const totalHosts=hostBits>=2?Math.pow(2,hostBits)-2:0;
+  const firstHost=hostBits>=2?fromU32(net32+1):netArr;
+  const lastHost=hostBits>=2?fromU32(bcast32-1):bcastArr;
+  const wildcard=fromU32((~mask32(cidr))>>>0);
+
+  document.getElementById('results-grid').innerHTML=`
+    <div class="result-box"><div class="result-label">Network Address</div><div class="result-value">${dotted(netArr)}</div><div class="result-note">All host bits = 0</div></div>
+    <div class="result-box"><div class="result-label">Broadcast Address</div><div class="result-value">${dotted(bcastArr)}</div><div class="result-note">All host bits = 1</div></div>
+    <div class="result-box"><div class="result-label">First Usable Host</div><div class="result-value">${dotted(firstHost)}</div></div>
+    <div class="result-box"><div class="result-label">Last Usable Host</div><div class="result-value">${dotted(lastHost)}</div></div>
+    <div class="result-box"><div class="result-label">Usable Hosts</div><div class="result-value">${totalHosts.toLocaleString()}</div><div class="result-note">2^${hostBits} − 2</div></div>
+    <div class="result-box"><div class="result-label">Wildcard Mask</div><div class="result-value">${dotted(wildcard)}</div><div class="result-note">Inverse of subnet mask</div></div>
+    <div class="result-box"><div class="result-label">CIDR Notation</div><div class="result-value">${dotted(netArr)}/${cidr}</div></div>
+    <div class="result-box"><div class="result-label">Binary Mask</div><div class="result-value" style="font-size:.7rem;word-break:break-all">${'1'.repeat(cidr)}${'0'.repeat(32-cidr)}</div></div>
+  `;
+}
+
+/* ===== EVENTS ===== */
+$o.forEach((el,i)=>{el.addEventListener('input',()=>{ip[i]=clamp(parseInt(el.value)||0,0,255);renderAll()})});
+$o.forEach((el,i)=>{el.addEventListener('blur',()=>{el.value=ip[i]})});
+$cidr.addEventListener('input',()=>{cidr=parseInt($cidr.value);renderAll()});
+$subSlider.addEventListener('input',()=>{subnetBits=parseInt($subSlider.value);renderAll()});
+
+/* ===== INIT ===== */
+renderAll();
+</script>
+</body>
+</html>

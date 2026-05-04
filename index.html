@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Networking Teaching Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f8fafc;--surface:#fff;--text:#1e293b;--text-muted:#64748b;--border:#e2e8f0;--accent:#4f46e5;--radius:16px;--shadow:0 4px 24px rgba(0,0,0,.06)}
+html{font-size:17px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+.site-header{text-align:center;padding:4rem 1rem 3.5rem;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#fff}
+.site-header h1{font-size:2.6rem;font-weight:800;letter-spacing:-.02em}
+.site-header p{font-size:1.1rem;opacity:.85;margin-top:.6rem;max-width:40rem;margin-inline:auto}
+.main{max-width:72rem;margin:3rem auto;padding:0 1.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.8rem}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.8rem;text-decoration:none;color:var(--text);transition:all .25s cubic-bezier(.22,1,.36,1);border:2px solid transparent;display:flex;flex-direction:column;gap:.8rem;position:relative;overflow:hidden}
+.card::after{content:'→';position:absolute;bottom:1.8rem;right:1.8rem;font-size:1.5rem;color:var(--accent);opacity:0;transform:translateX(-10px);transition:all .25s}
+.card:hover{transform:translateY(-6px);box-shadow:0 12px 32px rgba(0,0,0,.1);border-color:var(--accent)}
+.card:hover::after{opacity:1;transform:translateX(0)}
+.card-icon{font-size:3rem;line-height:1;margin-bottom:.2rem}
+.card-title{font-size:1.3rem;font-weight:800;color:var(--text);letter-spacing:-.01em}
+.card-desc{font-size:.95rem;color:var(--text-muted);flex:1}
+@media(max-width:640px){
+  html{font-size:15px}
+  .site-header{padding:3rem 1rem}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <h1>🎓 Networking Teaching Hub</h1>
+  <p>Interactive tools, visualizers, and references for learning computer networking concepts</p>
+</header>
+<main class="main">
+  <div class="grid">
+    <a href="layers.html" class="card">
+      <div class="card-icon">🌐</div>
+      <div class="card-title">OSI & TCP/IP Layers</div>
+      <div class="card-desc">Interactive visualization of how data gets encapsulated and decapsulated as it travels up and down the network layers.</div>
+    </a>
+    <a href="ipv4.html" class="card">
+      <div class="card-icon">📡</div>
+      <div class="card-title">IPv4 Subnet Calculator</div>
+      <div class="card-desc">Interactive subnetting tool with binary bit-level breakdown, AND operations, and slider-based subnet borrowing allocations.</div>
+    </a>
+    <a href="journey.html" class="card">
+      <div class="card-icon">🚀</div>
+      <div class="card-title">Packet Journey</div>
+      <div class="card-desc">Follow a packet step-by-step from your PC across the Internet to a web server, watching frames and headers change at each hop.</div>
+    </a>
+    <a href="converter.html" class="card">
+      <div class="card-icon">🔄</div>
+      <div class="card-title">Number Converter</div>
+      <div class="card-desc">Convert between binary, decimal, hex, and ASCII. Includes an interactive 8-bit toggle interface and quick practice questions.</div>
+    </a>
+    <a href="protocols.html" class="card">
+      <div class="card-icon">📋</div>
+      <div class="card-title">Protocol Reference</div>
+      <div class="card-desc">Searchable directory of common networking protocols, port ranges, and a detailed TCP vs UDP feature comparison.</div>
+    </a>
+    <a href="tcp.html" class="card">
+      <div class="card-icon">🤝</div>
+      <div class="card-title">TCP Handshake</div>
+      <div class="card-desc">Watch the 3-way handshake (SYN → SYN-ACK → ACK), data transfer, and 4-way teardown with animated arrows and state transitions.</div>
+    </a>
+    <a href="crypto.html" class="card">
+      <div class="card-icon">🔐</div>
+      <div class="card-title">Public Key Cryptography</div>
+      <div class="card-desc">Visualize how asymmetric encryption, digital signatures, and the TLS/HTTPS handshake work step by step.</div>
+    </a>
+  </div>
+</main>
+</body>
+</html>
